@@ -115,7 +115,7 @@ Use `/synergy:code-architect` to plan the implementation, passing the issue requ
 
 ## Phases 4 to 6 — Build, verify, commit
 
-As the shared rules specify, for this one story.
+Start one `synergy:Builder` for the story, on this session's model and reasoning effort, as **One sub-agent per story** in the shared rules specifies. It runs the quality gate and commits; if the gate stays red, the gate-failure procedure is yours.
 
 ## Phase 7 — Finish
 

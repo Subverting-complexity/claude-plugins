@@ -65,9 +65,19 @@ Write the plan to `.claude/plan.md` so it survives compaction, as a checklist of
 
 **Ecosystem tools.** Before reading files blind, check whether `.claude/ecosystem.md` exists. If it does, the project opted into the tools it lists, so use them first: **Graphify** (`graphify . --update`, then `graphify query "..."` or `graphify explain X` rather than blind file search for structure questions) and **Fallow** for TS/JS (existing exports and duplication, so the plan reuses what is there). If it does not exist, skip this silently and never nag. A listed tool missing from `PATH` is one line of note, not a blocker.
 
+## One sub-agent per story
+
+Each story is built by its own `synergy:Builder` agent, which does Phases 4 to 6 for that story and nothing else. This session picks, plans, pushes, opens the PR, has it reviewed, applies the fixes and merges.
+
+- **Same model and reasoning effort as this session.** This holds for every agent the run starts: Builder, Reviewer or any other. Pass neither `model` nor `effort` when you start one, so it takes both from this session. Never choose another model or effort to save cost or time.
+- **How it runs.** Start it in the foreground (`run_in_background: false`) in this checkout, with no `isolation`, and edit nothing while it runs. Only a parallel batch in `bulk-execute` uses worktrees.
+- **What to give it.** The issue's number, title, body and acceptance criteria; its part of `.claude/plan.md`; the branch, already checked out; the absolute paths of this file and `templates/coding-method.md`; the checks to run; the commit message form; and the time left before the timeout, at which it commits what works and stops. Ask it to report what it built, each check's result with the last error output of a red one, and any problem it saw outside the story.
+- **When it returns,** check `git log` and `git status` rather than the report alone. If the story is not finished and committed, and time remains, start one more Builder with what is left. If that one also fails, finish the story here. A check that stays red is the red check of Phase 5: do not start a second Builder for it.
+- **Build it in this session only when** no agent can be started, or this run is itself an agent started to run `execute` on one story, and so is already that story's sub-agent. In the first case say so in the final report.
+
 ## Phase 4 — Build
 
-Implement by `templates/coding-method.md`, code and tests together, following the build principles in `CLAUDE.md`. Do not pause for confirmation: the issue requirements and the Phase 3 plan are the approved specification.
+In the story's sub-agent, implement by `templates/coding-method.md`, code and tests together, following the build principles in `CLAUDE.md`. Do not pause for confirmation: the issue requirements and the Phase 3 plan are the approved specification.
 
 ## Phase 5 — Verify
 

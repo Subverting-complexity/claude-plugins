@@ -92,8 +92,8 @@ Each story in the ledger has one state: `waiting`, `built`, `merged`, `dropped` 
 
 ## Each round
 
-1. Start **one** agent with `subagent_type: "synergy:Builder"` and `isolation: "worktree"`, and wait for it to finish (`run_in_background: false`). Never run 2 rounds at the same time, because 2 rounds would claim and merge against the same stories.
-2. Give it this task, with the scope arguments filled in: `Run /synergy:bulk-execute {scope arguments} --mode {mode}. Follow the skill exactly. Do not pass --bypass-ci or --no-merge.` Then ask it to report, as the last lines of the task: each story claimed, built, merged, dropped or excluded, by number and title, with the reason for each one dropped or excluded; each pull request by number and title, with its merge state; whether `.claude/self-review.flag` existed, which means the review ran inline; whether the quality gate failed; any story the `unblocked` sweep released; and any issue filed during the run.
+1. Start **one** agent with `subagent_type: "synergy:Builder"` and `isolation: "worktree"`, and wait for it to finish (`run_in_background: false`). Never run 2 rounds at the same time, because 2 rounds would claim and merge against the same stories. Pass neither `model` nor `effort`: the round, and every agent it starts, must run on this session's model and reasoning effort.
+2. Give it this task, with the scope arguments filled in: `Run /synergy:bulk-execute {scope arguments} --mode {mode}. Follow the skill exactly: build each story with its own sub-agent, and pass no model or effort to any agent, so each runs on yours. Do not pass --bypass-ci or --no-merge.` Then ask it to report, as the last lines of the task: each story claimed, built, merged, dropped or excluded, by number and title, with the reason for each one dropped or excluded; each pull request by number and title, with its merge state; whether `.claude/self-review.flag` existed, which means the review ran inline; each story built without its own sub-agent, and why; whether the quality gate failed; any story the `unblocked` sweep released; and any issue filed during the run.
    - For `--parent`, pass `--parent {N}`.
    - For a story list, pass only the numbers the ledger still shows as `waiting`.
    - For the open pool, pass no numbers.
@@ -114,7 +114,7 @@ Check after each round. Stop, and do not start another round, if any of these is
 - The round limit is reached.
 - The same story was dropped in 2 rounds. Do not try it a third time.
 
-If the review ran inline in a round, continue, but say so in the final report. An inline review is weaker than an independent one.
+If the review ran inline in a round, continue, but say so in the final report. An inline review is weaker than an independent one. Do the same for a story built without its own sub-agent.
 
 ## Final report
 
@@ -122,6 +122,6 @@ Write it for a person who did not watch the run.
 
 1. **The outcome first**: how many rounds ran, which stories merged, and whether work in scope is still open.
 2. **A table** with these columns: story (number and title), final state, pull request (number and title) and reason (for dropped or excluded).
-3. **What is outstanding or needs a person**: pull requests left open, stories dropped twice, inline reviews, `Stage` updates that failed, and issues filed during the run.
+3. **What is outstanding or needs a person**: pull requests left open, stories dropped twice, inline reviews, stories built without their own sub-agent, `Stage` updates that failed, and issues filed during the run.
 4. **The Claude plan limits**: the 5-hour and weekly percent at the start and at the end, each pause, and whether the limits could not be read.
 5. **Why the run stopped.** For a plan limit, give the time the run can continue.

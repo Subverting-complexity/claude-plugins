@@ -1,6 +1,7 @@
 ---
 name: Reviewer
 description: 'Independent reviewer of one PR via /synergy:pr-review, or of local commits for build; read-only when execute spawns it.'
+model: inherit
 color: blue
 tools:
   - Read

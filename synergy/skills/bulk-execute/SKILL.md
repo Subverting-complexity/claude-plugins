@@ -20,7 +20,7 @@ arguments:
 
 # Bulk Execute
 
-Take the stories that fill an **effort budget** and land them as **one or two groups**, each one branch, one pull request, one independent review and one merge. Group 1 is merged before group 2 is built. A story that waits on another story in the set is built after it, never left out, and independent stories in the same wave may be built in parallel.
+Take the stories that fill an **effort budget** and land them as **one or two groups**, each one branch, one pull request, one independent review and one merge. Group 1 is merged before group 2 is built. A story that waits on another story in the set is built after it, never left out, and independent stories in the same wave may be built in parallel. Every story is built by its own sub-agent, on this session's model and reasoning effort.
 
 `wf plan-set` decides the set, and every rule is enforced there: a budget of 7 where `Effort` Low is 1, Medium 2 and High 6; stories taken in `Priority` order, with no limit on how far apart their priorities are; feature and maintenance work never in one group. Stories need not be linked.
 
@@ -56,7 +56,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/project-config.sh"
 
 If the API quota read at the start is below **300**, do not start: say so and suggest `/synergy:execute` for a single story.
 
-Stay under ~150k tokens in this context for the whole run; builders spawned for a wave spend their own. (Design rationale: `docs/rationale/bulk-execute-rationale.md`, not read at runtime.)
+Stay under ~150k tokens in this context for the whole run; the builder of each story spends its own. (Design rationale: `docs/rationale/bulk-execute-rationale.md`, not read at runtime.)
 
 - **Commit per story, push after each**, so an unexpected end leaves whole stories on the branch.
 - Only when the group does not fit the budget, a story has to be dropped, or the 90-minute timeout is reached, read `references/timeout-and-drop.md` and follow it.
@@ -113,13 +113,13 @@ Use `/synergy:code-architect` **once** per group: every story's requirements tog
 
 ## Phase 4 — Build, wave by wave
 
-Build the waves in order. Shared code is written once, with the first story that needs it, and that commit says so.
+Build the waves in order, one `synergy:Builder` per story, as **One sub-agent per story** in the shared rules specifies. Shared code is written once, with the first story that needs it, and that commit says so.
 
 Before each wave, run `wf bulk-schedule --group {G}` and read that wave's entry. It splits the wave's unbuilt stories into `batches` from the files `.claude/plan.md` lists: stories in one batch share no file, and batches run one after another. A story in `unplanned` names no files, so it gets a batch of its own. Files under `shared` go in with the first story that names them.
 
-**A batch of one story, or any batch when no separate agent context can be spawned**, is built serially on the shared branch: implement it as the shared rules specify, run Phase 5's per-story checks, commit it (Phase 6), push, then run `wf bulk-mark --built {number}`.
+**A batch of one story** is built serially on the shared branch: its builder works in this checkout, runs Phase 5's per-story checks and commits (Phase 6). Then push and run `wf bulk-mark --built {number}`. When no agent can be started, build every batch this way in this session.
 
-**A batch of two or more stories** is built in parallel. Push the branch first, then spawn one `synergy:Builder` agent per story in a single message, each with `isolation: "worktree"`. Give each its story's number, title, body and plan section, the group's branch name, and these instructions: start from `origin/{branch}`, create `{branch}--{number}`, implement only this story, run the checks covering what it touched, commit with the message Phase 6 describes, push `{branch}--{number}`, and report the check results. When they have all returned, run `wf bulk-integrate --group {G} --wave {K}`: it cherry-picks each branch in build order, pushes once, marks what landed as built and deletes those branches. On `partial`, rebuild each story in `conflicted`, `missing` or `empty` serially. On `error`, stop and report `push_error`. A builder that failed its checks is treated as Phase 5's red check for that story.
+**A batch of two or more stories** is built in parallel. Push the branch first, then start one `synergy:Builder` per story in a single message, each with `isolation: "worktree"` and, as always, no `model` or `effort`. Give each its story's number, title, body and plan section, the group's branch name, and these instructions: start from `origin/{branch}`, create `{branch}--{number}`, implement only this story, run the checks covering what it touched, commit with the message Phase 6 describes, push `{branch}--{number}`, and report the check results. When they have all returned, run `wf bulk-integrate --group {G} --wave {K}`: it cherry-picks each branch in build order, pushes once, marks what landed as built and deletes those branches. On `partial`, rebuild each story in `conflicted`, `missing` or `empty` serially, each with a new builder. On `error`, stop and report `push_error`. A builder that failed its checks is treated as Phase 5's red check for that story.
 
 After the last wave, run Phase 5's group gate before Phase 7.
 

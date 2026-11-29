@@ -6,6 +6,14 @@ The "why" behind the imperative rules in `skills/execute/SKILL.md`. Maintainers 
 
 A single execute run loads a large instruction surface before any feature code is touched, and context quality degrades as a session grows. Capping each session at roughly 100k tokens and one story keeps each run able to produce a shippable artifact (branch + PR) rather than drifting. Committing and pushing early matters because a session can end unexpectedly: committed work on a pushed branch is recoverable, uncommitted work is lost. Pushing after each major phase (plan done, core implementation done, tests passing) creates explicit recovery points.
 
+## Why each story has its own sub-agent, on the session's model and effort
+
+The build is the part of a run that fills a context: file reads, edits, test output. A sub-agent spends its own context on it, so the session keeps room for the review, the rework and the merge, and one story's detail never reaches the next story's build.
+
+The sub-agent uses the session's model and reasoning effort because the person chose them for the work, and the build is the work. Claude Code does this when nothing overrides it. `model: inherit` in `agents/builder.md` and `agents/reviewer.md` also outranks a `CLAUDE_CODE_SUBAGENT_MODEL` set on the machine. There is no `inherit` value for `effort`, so both agents leave the field out and the workflows pass no `effort`. A `model` passed on the Agent call outranks the frontmatter, which is why the skills forbid one. A machine that sets `CLAUDE_CODE_SUBAGENT_EFFORT`, or `CLAUDE_CODE_SUBAGENT_MODEL` with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, or a mod that changes agent models, still overrides this; the plugin cannot prevent that. `lint-skills.sh` checks the frontmatter.
+
+An `execute` run that a Builder was started for does not start a second Builder: it is already that story's sub-agent. Claude Code allows three layers of agents by default, and an `orchestrate` run uses two: the round, then its story builders and reviewer.
+
 ## Why the 45-minute timeout check
 
 The harness can kill a long-running session mid-work. Checking elapsed time before each phase and, past ~45 minutes, getting to a committable state and exiting cleanly means the harness never kills the session with nothing saved. A partial PR with clear "remaining work" notes is worth more than an abandoned session with no artifact — which is why the timeout path ships a real PR when the work is shippable, and otherwise hands the issue to a person (`Ownership` `Human`, stage `Non-code`) with a comment rather than opening a PR for incomplete work.

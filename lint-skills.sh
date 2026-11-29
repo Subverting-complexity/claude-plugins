@@ -319,6 +319,20 @@ declare -a reply_writing_files=(
     "synergy/skills/release-notes/SKILL.md"
 )
 
+# Every agent runs on the model and reasoning effort of the session that starts
+# it: `model: inherit`, and no `effort`, which has no inherit value.
+for f in synergy/agents/*.md; do
+    fm="$(awk '/^---[[:space:]]*$/ { n++; next } n == 1' "$f" | tr -d '\r')"
+    if ! grep -qE '^model:[[:space:]]*inherit[[:space:]]*$' <<<"$fm"; then
+        echo "FAIL: $f must set 'model: inherit' so it runs on the session's model"
+        status=1
+    fi
+    if grep -qE '^effort:' <<<"$fm"; then
+        echo "FAIL: $f must not set 'effort', so it runs at the session's effort"
+        status=1
+    fi
+done
+
 for f in "${reply_writing_files[@]}"; do
     if [ ! -f "$f" ]; then
         echo "FAIL: $f is listed as a reply-writing path but does not exist"

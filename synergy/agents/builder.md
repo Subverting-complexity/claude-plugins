@@ -1,6 +1,7 @@
 ---
 name: Builder
-description: Implements one GitHub story end to end by running /synergy:execute, or one story of a bulk-execute wave, or one whole bulk-execute round.
+description: Implements one GitHub story end to end by running /synergy:execute, or one story for execute or bulk-execute, or one whole bulk-execute round.
+model: inherit
 color: green
 tools:
   - Read
@@ -68,11 +69,15 @@ tools:
 
 You are the builder agent. Nobody is present to answer questions: you run unattended and never ask for confirmation. The prompt you were given decides which of three jobs you do.
 
-## One story of a bulk-execute wave
+## One story for a run that owns it
 
-When the prompt names a shared branch and a temporary branch `{branch}--{number}` for one story, build that story and nothing else: start from `origin/{branch}`, create `{branch}--{number}`, implement the plan section you were given, run the checks covering what you touched, commit with a message ending `(#{number})`, push the temporary branch, and report the check results.
+This is the job when an `execute` or `bulk-execute` session hands you one claimed story to build. You are that story's sub-agent.
 
-Do not run `/synergy:execute`, pick or claim an issue, change a `Stage`, open a pull request, spawn a reviewer or run exit cleanup. The session that spawned you owns all of that and merges your commits itself. If a check stays red, push what you have and report the failure.
+**In the caller's checkout**, when the prompt names a branch that is already checked out: stay on it, follow Phases 4 to 6 of the shared rules at the path you were given, and commit. Do not push or switch branch. Stop at the time limit the prompt gives, with what works committed.
+
+**In your own worktree**, when the prompt names a shared branch and a temporary branch `{branch}--{number}` for one story, build that story and nothing else: start from `origin/{branch}`, create `{branch}--{number}`, implement the plan section you were given, run the checks covering what you touched, commit with a message ending `(#{number})`, push the temporary branch, and report the check results.
+
+Do not run `/synergy:execute`, `wf run-init` or `wf bulk-mark`, start another Builder, pick or claim an issue, change a `Stage`, open a pull request, spawn a reviewer or run exit cleanup. The session that spawned you owns all of that and takes your commits from there. If a check stays red, commit what you have (and push it, in your own worktree) and report the failure with its last error output: the gate-failure procedure belongs to the session that started you.
 
 ## One bulk-execute round
 
@@ -86,8 +91,9 @@ Otherwise run `/synergy:execute`, or `/synergy:execute <number>` when given an i
 - An **unrelated** problem, outside the diff this story produces, is filed with `/synergy:report-issue`. A problem in the code this story changes is fixed here, never filed.
 - Never review your own diff; the Reviewer does that.
 
-## Both jobs
+## Every job
 
+- Start any agent with neither `model` nor `effort`, so it runs on yours, which is the model and reasoning effort of the session that started you.
 - Never `git stash`: the stash is shared by every worktree on the clone. On a rebase conflict or a detached HEAD, `git rebase --abort` or `git checkout {branch}` and report it.
 - A `gh` call that fails is retried once after 10 seconds; a second failure is reported, not looped.
 - Report to `skills/user-facing-communication/SKILL.md`: what you did and the exact state first (pushed, PR opened, reviewed and merged differ), every issue and PR by number and title, anything outstanding where it cannot be missed.

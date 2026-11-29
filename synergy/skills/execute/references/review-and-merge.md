@@ -18,7 +18,7 @@ Your session planned this change and wrote it, so it cannot review it independen
    git rev-parse HEAD
    ```
 
-2. **Spawn one review agent.** Use agent type `synergy:Reviewer` (defined in `agents/reviewer.md`); if the harness does not offer plugin agents, use a general-purpose subagent. One agent is enough: the independence this phase needs comes from a context that never saw the build, not from the number of readers. Give it:
+2. **Spawn one review agent.** Use agent type `synergy:Reviewer` (defined in `agents/reviewer.md`); if the harness does not offer plugin agents, use a general-purpose subagent. Pass neither `model` nor `effort`, so it runs on this session's. One agent is enough: the independence this phase needs comes from a context that never saw the build, not from the number of readers. Give it:
 
    - The PR number **and** title, its URL, the head SHA from step 1, and the issue number and title it closes, with its acceptance criteria.
    - The command to run: `/synergy:pr-review {pr_number} --read-only`.

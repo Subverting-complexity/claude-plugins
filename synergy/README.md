@@ -163,8 +163,10 @@ The plugin posts only to GitHub. It does not check where a tool call writes: sin
 
 | Agent         | Role                          | Constraint             |
 | ------------- | ----------------------------- | ---------------------- |
-| **Builder**   | Implements stories end-to-end | Scoped allowlist (see `agents/builder.md`) |
+| **Builder**   | Implements one story as the sub-agent of `execute` or `bulk-execute`, or runs one end to end | Scoped allowlist (see `agents/builder.md`) |
 | **Reviewer**  | Validates PRs against issues, and local commits for `build` | Fixes and merges in full mode; read-only when `execute` or `bulk-execute` spawns it for an independent review; in local mode, fixes and commits on the caller's branch and never pushes or posts |
+
+Both agents run on the model and reasoning effort of the session that starts them: each declares `model: inherit` and no `effort`, and the workflows pass neither. `execute`, `bulk-execute` and `orchestrate` build every story in its own Builder.
 
 Each agent follows least privilege — only the tools it needs. The builder is the default agent when the plugin is active.
 
