@@ -100,6 +100,7 @@ Work through each area with the full codebase context:
 - **Type safety and nullability** — could a null reach a dereference? Apply the config's type-safety rules.
 - **Security** — injection (SQL, XSS, command, path traversal), input validation at system boundaries, no sensitive data in logs, and the config's project-specific checks.
 - **Architectural consistency** — the config's architecture rules, established codebase patterns, one responsibility per file.
+- **Screens** — when the PR adds or alters a web screen, judge it by the **Review** section of `skills/ui-ux/SKILL.md`. Its nitpicks go in the comment and are not filed.
 - **Tests** — the config's test expectations. Every new path exercised, boundaries and error paths tested, a regression test for a bug fix. Non-trivial changed code with no tests is a hard failure where the config says so.
 - **Regressions** — are callers and consumers from Step 5 broken or subtly changed?
 - **Minimality** — is every changed line needed? Flag unrelated refactors, formatting or comment edits.

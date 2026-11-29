@@ -6,6 +6,12 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.5.0
+
+- New skill: `ui-ux` holds the UI and UX rules for web business apps. A screen shows the exception and keeps the normal case quiet, keeps 1 task on 1 surface, and removes each mark that carries no meaning. It designs a screen, or reviews one and names the rule, the element and the change.
+- `mockup` builds by these rules. `execute`, `bulk-execute` and `build` use them when a change touches a web screen, and a review checks that change against them. A break is blocking only when a user cannot finish, loses work, is misled or has no access.
+- The research and the blind tests behind the rules are in `docs/ui-ux-research.md`.
+
 ## synergy 21.4.0
 
 - `execute`, `bulk-execute` and `orchestrate` now build every story in its own `synergy:Builder` sub-agent. Before, `execute` built its story in the session, and `bulk-execute` used sub-agents only for a batch of two or more stories. When no agent can be started, the session builds the story itself and the final report says so.

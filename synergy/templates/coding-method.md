@@ -15,6 +15,7 @@ How `execute`, `bulk-execute` and `build` write code once a plan exists. It repl
 - Give each unit one job, in the layer where the codebase puts that kind of work. Reuse an existing function rather than write a second copy.
 - Write the tests with the code, not after it. For a bug fix, write the test first and see it fail.
 - Handle errors explicitly and validate input at system boundaries. For each call that can fail, decide what happens when it fails: no error swallowed, no work left half done.
+- When the change adds or alters a web screen, build it by `skills/ui-ux/SKILL.md`.
 - Name things the way the surrounding code does. A comment explains why, never what.
 - When the project's formatter and linter can run on single files, run them on the files you changed. They are fast, and they settle the rules the repository enforces.
 
