@@ -1,6 +1,6 @@
 ---
 name: verify-feature
-description: 'Report on a branch or PR before merging: a summary, a verdict, and each concern as a question. Changes nothing; any host. Trigger on "verify this feature" or "is this branch ready".'
+description: 'Report on a branch or PR before merging: a summary, a verdict, and each concern as a short suggestion to the author. Changes nothing; any host. Trigger on "verify this feature" or "is this branch ready".'
 arguments:
   - name: target
     description: 'Optional pull request number or branch name. Defaults to the current branch against its base.'
@@ -95,31 +95,35 @@ Then check every concern and nitpick again by section 3 of the checklist, before
 
 ## Step 4 — Write each concern as a comment
 
-Each concern and each nitpick is a comment the person may post, as it stands, on the author's change. Write it the way one teammate asks another, never as an order. The author wrote the code and knows the codebase, so do not explain their own files, classes or settings to them.
+Each concern and each nitpick is a comment the person may post, as it stands, on the author's change. Write it as one teammate's suggestion to another: plain and sure, neither an order nor a question. The author wrote the code and knows the codebase, so do not explain their own files, classes or settings to them.
 
-1. **Open with a question or a request.** Ask how something is meant to work when the intent is unclear ("How will the SMS key get into Production?"). Ask for the change when the fix is clear ("Can we catch `TwilioException` here?"). Start a nitpick with "Nit:" and say it in one line ("Nit: `SmsDispatch` should go in its own file."). Name the exact parameter, method, field or setting in backticks.
-2. **Add the reason only when the author cannot see it from the line.** One or two short sentences: what goes wrong for a person or a system if the code stays ("so the batch stops part way through, and a resend texts people twice"). If the code cannot confirm it, say so ("Looks like...", "if anything downstream reacts to ...").
+1. **Lead with the finding or the fix.** State what you confirmed as a fact. Give the fix as "I'd ..." ("I'd catch `TwilioException` here"). Name the exact parameter, method, field or setting in backticks.
+2. **Give one reason at most**, as a short clause ("so one bad number does not stop the batch"). Leave it out when the author can see it from the line. Point to an issue that explains it rather than retelling it.
+3. **Keep a real condition, drop the hedges.** "If we don't want the job, I'd ..." stays. Do not stack "looks like", "might" and "if" in one comment.
+4. **Ask only when the answer decides the fix** and you cannot know it: the author's intent, or a finding the code cannot confirm (section 3 of the checklist). Ask it in one plain sentence: "How will the SMS key get into Production?"
+5. **Start a nitpick with "Nit:"**, in one line.
 
-Be as detailed as the point needs and no more. Most comments are one or two lines. Casual phrasing is fine: "Looks like this seeder only runs in dev." The plain-English style rules for replies (`skills/user-facing-communication/SKILL.md`) do not apply to these comments.
+Most comments are one or two sentences. Casual phrasing is fine. The plain-English style rules for replies (`skills/user-facing-communication/SKILL.md`) do not apply to these comments. Leave out how the code came to be, the files the fix edits, how large the fix is, pasted code, and severity or category labels.
 
 Prefer:
 
-> How will the SMS Twilio key get into Production? Looks like this seeder only runs in dev.
+> If we don't want the job, I'd remove this command and `Export Frequency (minutes)` too, with a `RecurringJob.RemoveIfExists` at start-up so no stored job is left behind (see #12).
 
 Over:
 
-> Remove the seeder, or tell me what it is for now. The app runs seeders only on a developer's machine. In Staging and Production, texting uses only the key that you add by hand.
+> Should the open question in the description also cover `Export Frequency (minutes)`? Only `Process Scheduled Exports` reads it. So in an environment that doesn't already store that job, the list still shows "Every N min" but nothing sends, and after this PR nothing can turn it on.
 
-Leave out everything the author can find without help:
+Prefer:
 
-- How the code came to be this way, and which earlier change introduced what.
-- The list of files and lines the fix edits. The heading gives the one location that matters.
-- How large the fix is: no line counts, no effort, no time.
-- Pasted code, and a severity or category label.
+> Nit: nothing reads `Importer:PollIntervalMinutes` now, so I'd remove it.
 
-Keep the uncertainty that is there. Stop once the question or the request is clear.
+Over:
 
-If there are concerns to present, read `skills/tone/SKILL.md` and apply it to them, so they read in the user's own voice.
+> Nit: nothing reads `Importer:PollIntervalMinutes` now. Should we remove it, or keep it for when polling moves to start-up?
+
+Stop once the suggestion or the question is clear.
+
+If there are concerns to present, read `skills/tone/SKILL.md` and apply it to them for voice only. Keep the form and length this step sets.
 
 ## Step 5 — Report
 
@@ -127,13 +131,13 @@ Four sections in this order, each under its name in bold. Skip Concerns or Nitpi
 
 **Summary.** One short paragraph on what the feature does, in terms a person outside the work understands. If the purpose was inferred, say so here.
 
-**Verdict.** One line: ready to merge, or not ready yet, with the number of changes and of questions for the author. Then one sentence on the acceptance criteria: either all the others are met, or which are not. A criterion that is not met or only partly met is a concern, so do not list the criteria.
+**Verdict.** One line: ready to merge, or not ready yet, with the number of suggestions and of questions for the author. Then one sentence on the acceptance criteria: either all the others are met, or which are not. A criterion that is not met or only partly met is a concern, so do not list the criteria.
 
 **Concerns.** What should change before the merge. Those that are wrong or break a consumer come first. Each one is the location on its own line, then the comment from Step 4 directly under it:
 
 ```
 `infra/storage.bicep:91`
-Can we turn on soft delete for containers? Right now a deleted `photos` container cannot be restored, so every photo would be lost.
+I'd turn on soft delete for containers, so a deleted `photos` container can be restored.
 ```
 
 **Nitpicks.** Small, objective blemishes, in the same format as a concern.
