@@ -6,6 +6,10 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.6.0
+
+- `verify-feature` writes each concern as a short suggestion to the author, such as "I'd remove it", not as a question. Before, its rules opened every comment with a question and asked for the reason behind it, so comments came out long, question-led and hedged. A comment now leads with the finding or the fix, gives one reason at most, and asks a question only when the answer decides the fix. The tone pass changes only the voice, not the form or the length.
+
 ## synergy 21.5.0
 
 - New skill: `ui-ux` holds the UI and UX rules for web business apps. A screen shows the exception and keeps the normal case quiet, keeps 1 task on 1 surface, and removes each mark that carries no meaning. It designs a screen, or reviews one and names the rule, the element and the change.
