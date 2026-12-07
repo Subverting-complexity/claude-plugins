@@ -256,6 +256,40 @@ for f in "${codebase_pattern_files[@]}"; do
     fi
 done
 
+# Examples wiring: _shared/rule-examples.md is the one standard for a rule's
+# worked examples. The spec writers add them, spec-hardening checks them, the
+# coding method writes them as tests before the code, and the reviews check
+# those tests. Each must cite it, or the writer, the builder and the reviewer
+# drift apart on what a row means and who may change it.
+declare -a rule_example_files=(
+    "synergy/skills/spec-driven/SKILL.md"
+    "synergy/skills/grill/SKILL.md"
+    "synergy/skills/_shared/judging-acceptance-criteria.md"
+    "synergy/skills/pr-body/SKILL.md"
+    "synergy/skills/functional-spec/SKILL.md"
+    "synergy/skills/user-story/SKILL.md"
+    "synergy/skills/writing-github-issues/SKILL.md"
+    "synergy/references/story-template.md"
+    "synergy/skills/feature-discovery/SKILL.md"
+    "synergy/skills/spec-hardening/SKILL.md"
+    "synergy/templates/coding-method.md"
+    "synergy/skills/_shared/review-checklist.md"
+    "synergy/skills/pr-review/references/pr-workflow.md"
+)
+if [ ! -f "synergy/skills/_shared/rule-examples.md" ]; then
+    echo "FAIL: synergy/skills/_shared/rule-examples.md is missing"
+    status=1
+fi
+for f in "${rule_example_files[@]}"; do
+    if [ ! -f "$f" ]; then
+        echo "FAIL: $f is listed as using rule examples but does not exist"
+        status=1
+    elif ! grep -qF 'rule-examples.md' "$f"; then
+        echo "FAIL: $f writes, checks or builds from a spec's examples but does not cite _shared/rule-examples.md"
+        status=1
+    fi
+done
+
 # A repository can publish an issue template that GitHub pre-fills in the web
 # UI but that --body-file silently bypasses. The paths that CREATE an issue
 # have to resolve it, or every issue the plugin files ignores the project's own

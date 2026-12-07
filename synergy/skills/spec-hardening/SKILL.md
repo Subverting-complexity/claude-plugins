@@ -87,6 +87,7 @@ Use this as a list of where to look, not a list to fill. Most specs have nothing
 - **Two parts cannot both hold.** Requirements that contradict each other, or a requirement the codebase makes impossible as described.
 - **A guess that changes the result.** A value, format, rule or behaviour left open where the builder would have to choose and the choice is visible to a user or operator.
 - **Something the spec never mentions that the code shows is affected.** A consumer, a stored value, a permission check or a second place the same rule lives, where missing it gives wrong results.
+- **An example that does not match the code.** When the spec has examples (`skills/_shared/rule-examples.md`), trace each row through the code. A row with no `(new)` mark that the code does not meet means the spec is wrong about today's behaviour, or changes it without saying so. A `(new)` row that the code already meets is not new. A `?` cell left in the spec is a guess the builder must make.
 - **A case the code shows will occur, handled wrongly.** Existing data in the old shape, a second concurrent request, a dependency that fails, and empty or missing values, but only where the spec as written produces a wrong outcome.
 
 ## Step 4: Write each problem

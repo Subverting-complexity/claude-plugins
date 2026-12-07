@@ -63,7 +63,7 @@ Read `skills/grill/SKILL.md` and run it with the feature as the plan. Its postur
 Hand the grill the topics for the tier. They are not a script to read out: the grill asks about them in its own order and batches, and uses this list at the end as a check that nothing was missed. A topic the codebase already answers counts as covered.
 
 1. **Scope and boundaries** (all tiers): what is being built or changed (the opening message usually says), what is out of scope, who is affected.
-2. **User journeys** (medium + large): the happy path end to end, critical failure modes, edge cases.
+2. **User journeys** (medium + large): the happy path end to end, critical failure modes, edge cases. For a rule with several cases, fill a table of examples by `skills/_shared/rule-examples.md`: each cell nobody can answer is a question for the interview.
 3. **Data model** (medium + large, skip if no new entities): new entities and relationships, changes to existing ones, migration of existing data.
 4. **API surface** (medium + large, skip if no new endpoints): endpoints created or changed, auth and permission changes, contract changes and backwards compatibility.
 5. **Integration points** (all tiers): existing modules touched, patterns to follow, ripple effects on other features.
@@ -108,6 +108,8 @@ Bugs and chores sit under a feature or have no parent. Where the org has no `Cho
 ### Story structure
 
 Use the story template from `references/story-template.md`. It is short on purpose: a Summary, the changes, and acceptance criteria, plus only the sections that carry information the implementer would otherwise have to guess. Read the `writing-github-issues` skill before writing stories that become GitHub issues, and follow it for the title as well as the body.
+
+A story whose rule could be applied in more than one way carries the agreed examples in a `## Examples` section, by `skills/_shared/rule-examples.md`, so the builder writes them as tests before the code.
 
 A story the interview left genuinely open keeps that uncertainty in the words the interview used. Do not resolve an open question by writing a decision into the story.
 

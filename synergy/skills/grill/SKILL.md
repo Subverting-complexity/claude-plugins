@@ -45,6 +45,7 @@ Questions about preferences are cheap to answer and reveal little. Questions abo
 - **Decisions that cannot be undone.** Separate the choices that are cheap to reverse from those that are not. Spend the interview on the second kind and settle the first kind quickly.
 - **What it replaces.** If something already exists, what happens to it, the data it holds and the people relying on it today?
 - **Success at scale.** If usage is ten times what is expected, what gives way first?
+- **The cases nobody worked through.** For a rule whose result depends on 2 or more inputs, or on a limit, build a small table of examples from the sources, by `skills/_shared/rule-examples.md`. Fill what the sources answer, and ask about every cell they do not, each with the result you recommend. An empty cell is an assumption the plan has not made yet. Skip this when the user does not want examples.
 
 ## Pacing
 
@@ -120,6 +121,7 @@ Propose closing when a sweep finds nothing: every question is answered or deferr
 End with a brief recap, in the conversation itself, readable in under a minute. Do not write a file or a document.
 
 - **Decided:** the decisions, a line each.
+- **Examples:** each table the interview agreed, as it stands, when there is one. A calling skill puts them into the spec or the stories.
 - **Open:** each deferred question and the reason it was deferred.
 - **Still shaky:** each point the sweep had not cleared when the user stopped the interview, and what it puts at risk. Say it plainly. After a grill that ran to the end this is empty, because a point the user chose to leave is under **Open**; write "nothing" then, and do not add a worry you never raised in the interview.
 

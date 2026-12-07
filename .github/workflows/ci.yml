@@ -89,7 +89,8 @@ jobs:
         # Raised in 21.0.0: walkthrough-mockup is renamed demo, and the mockup skill joins the visible skills, so a person can ask for a clickable mock-up of screens in plain words.
         # Raised in 21.2.0: the functional-spec skill joins the visible skills, so a person can ask for a functional spec in plain words.
         # Raised in 21.5.0: the ui-ux skill joins the visible skills, so a person can ask for a simpler screen in plain words.
-        run: bash count-tokens.sh --every-chat --budget 1720
+        # Raised in 21.7.0: the spec-driven skill joins the visible skills, so a person can ask for spec-driven or test-first work in plain words.
+        run: bash count-tokens.sh --every-chat --budget 1780
 
       - name: Prove the load counter assigns tiers as documented
         shell: bash
@@ -126,7 +127,8 @@ jobs:
         # Added in 16.2.0, when the pull request steps moved out of SKILL.md: a pull request review loads this file as well as the budget above, so it keeps its own gate. Re-measured in 17.0.0 (#301) with the shared standards counted.
         # Raised in 18.9.0: user-facing-communication now states the ASD-STE100 sentence style, which every workflow loads.
         # Raised in 19.3.0: body-standard.md has a Level of detail section, which every workflow that writes a body loads.
-        run: bash count-tokens.sh synergy/skills/pr-review/references/pr-workflow.md --budget 13950
+        # Raised in 21.7.0: the Tests check also covers an issue's `## Examples`, so a review catches a row weakened to make its test pass.
+        run: bash count-tokens.sh synergy/skills/pr-review/references/pr-workflow.md --budget 13980
 
       - name: Check build every-run load
         shell: bash

@@ -101,7 +101,7 @@ Work through each area with the full codebase context:
 - **Security** — injection (SQL, XSS, command, path traversal), input validation at system boundaries, no sensitive data in logs, and the config's project-specific checks.
 - **Architectural consistency** — the config's architecture rules, established codebase patterns, one responsibility per file.
 - **Screens** — when the PR adds or alters a web screen, judge it by the **Review** section of `skills/ui-ux/SKILL.md`. Its nitpicks go in the comment and are not filed.
-- **Tests** — the config's test expectations. Every new path exercised, boundaries and error paths tested, a regression test for a bug fix. Non-trivial changed code with no tests is a hard failure where the config says so.
+- **Tests** — the config's test expectations. Every new path exercised, boundaries and error paths tested, a regression test for a bug fix. When the issue has `## Examples`, each row has an exact test, none weakened to pass (`skills/_shared/rule-examples.md`). Non-trivial changed code with no tests is a hard failure where the config says so.
 - **Regressions** — are callers and consumers from Step 5 broken or subtly changed?
 - **Minimality** — is every changed line needed? Flag unrelated refactors, formatting or comment edits.
 - **Release notes** — when the PR closes an issue, its newest `<!-- synergy:release-notes -->` comment holds one entry per closing issue that matches the change and follows `skills/release-notes/SKILL.md`, with a `targets` list in a repository that has a Release Targets table. A missing or wrong note or target is non-blocking: Step 7 writes it and posts a new comment (`skills/release-notes/references/on-the-pr.md`); read-only mode reports it as a finding.

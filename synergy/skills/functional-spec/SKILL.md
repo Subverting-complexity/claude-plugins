@@ -10,7 +10,7 @@ This skill writes a functional spec: what a feature does for its users, and the 
 
 The spec follows `_shared/wording-standard.md` and `_shared/banned-patterns.md`. When it goes into a tracker, it is a tracker body, so `_shared/body-standard.md` applies too: each paragraph and each bullet on one unwrapped line.
 
-A user story with an Overview and a Technical section is the `user-story` skill. Test steps are the `acceptance-criteria` skill. A check of a finished spec against the code is the `spec-hardening` skill.
+A user story with an Overview and a Technical section is the `user-story` skill. Test steps are the `acceptance-criteria` skill. A check of a finished spec against the code is the `spec-hardening` skill. Turning the spec's examples into tests before the code is the `spec-driven` skill.
 
 ## Process
 
@@ -27,12 +27,13 @@ A user story with an Overview and a Technical section is the `user-story` skill.
 - **Goal.** 1-3 sentences: what users can do when the feature is done. If a mock-up is attached, say so in 1 sentence.
 - **1 section for each part of the behaviour.** Name each section after the concept, such as `Versions`, `Choosing a version` or `Undo`. Give each screen its own section, such as `Admin page: Order History`, and each flow too, such as `Bulk cancel`. Order the sections as a reader meets the feature.
 - **Bullets inside each section.** 1 rule in each bullet. Use a nested list for a set of conditions or results, such as "when all of these are true".
+- **Examples under a rule** that a reader could apply in more than 1 way, such as a rule with 2 inputs or a limit. Add them by default, and leave them out if the person does not want them. Write them by `_shared/rule-examples.md`: a small table in the product's words, `(new)` on each result the work changes, and no `?` cell left in the spec. Ask about each cell that the sources do not answer in the batch of step 2.
 
 Leave out sections that carry nothing. Do not add an overview, a technical section, acceptance criteria, an open questions section, an out of scope section, or a status, date or author line, unless the person asks.
 
 ## How to write the rules
 
-- **Say what the user and the system do,** never how it is built. No tables, classes, endpoints, packages, file paths or migrations.
+- **Say what the user and the system do,** never how it is built. No database tables, classes, endpoints, packages, file paths or migrations.
 - **Give an example** for each name, format and number, such as "a name with the version and a date, for example Python 3.12 (2026-11)".
 - **Say how firm each number is.** A fixed limit and a guideline read the same unless you say which: "This is a guideline, not a fixed schedule."
 - **Say what does not happen,** when a reader could expect it: no email is sent, the failed run is not run again, nothing moves automatically.
@@ -46,6 +47,7 @@ Leave out sections that carry nothing. Do not add an overview, a technical secti
 
 - The problem and the goal make sense to a reader who has not seen the chat.
 - Each rule is testable: a tester can say if the system follows it.
+- Each example agrees with its rule, and no cell is a guess.
 - Each rule appears once. 2 rules do not contradict each other.
 - Each screen, flow and state that the person agreed has a section or a bullet.
 - No rule describes the technical design.

@@ -18,4 +18,6 @@ When they are not sufficient:
 3. Use the given and the derived criteria together as the baseline.
 4. If a criterion would be a guess between several reasonable answers, do not derive it. It is a question for a person, and the caller says how to ask it.
 
+When a story has `## Examples`, each row is a criterion, by `_shared/rule-examples.md`. When a rule could be applied in more than 1 way and the story has no examples, the missing criteria are usually its cases: derive the key rows, at and around each limit, and mark them `derived`. A row that would be a guess follows step 4 when a person is present. With no person present, the standard says how to settle it.
+
 Never call work complete, or a change ready, only because the given criteria are met.
