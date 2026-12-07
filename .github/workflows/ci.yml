@@ -90,7 +90,8 @@ jobs:
         # Raised in 21.2.0: the functional-spec skill joins the visible skills, so a person can ask for a functional spec in plain words.
         # Raised in 21.5.0: the ui-ux skill joins the visible skills, so a person can ask for a simpler screen in plain words.
         # Raised in 21.7.0: the spec-driven skill joins the visible skills, so a person can ask for spec-driven or test-first work in plain words.
-        run: bash count-tokens.sh --every-chat --budget 1780
+        # Raised in 21.8.0: the build-spec skill joins the visible skills, so a person can ask for a build spec in plain words.
+        run: bash count-tokens.sh --every-chat --budget 1840
 
       - name: Prove the load counter assigns tiers as documented
         shell: bash

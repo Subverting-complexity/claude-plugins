@@ -67,6 +67,7 @@ gh auth status 2>&1 | head -3
 > - "Mock up this screen" or `/synergy:mockup` → Build a clickable mock-up of new or changed screens from a story, spec or idea, in the look of the existing product, as a standalone HTML file you can send to users.
 > - "Simplify this screen" or `/synergy:ui-ux` → Design or review a screen or a flow by the UI and UX rules. `/synergy:mockup`, and any build or review that changes a screen, use them without being asked.
 > - "Write the functional spec" or `/synergy:functional-spec` → Write a functional spec: the problem, the goal, then the behaviour as short, testable rules, with no technical design.
+> - "Write a build spec" or `/synergy:build-spec` → Write a functional spec, then a short Technical section with the decisions and constraints a developer needs.
 > - "Make this spec-driven" or `/synergy:spec-driven` → Give the rules in a spec, story or issue worked examples, then write them as failing tests before the code, in any language. The spec skills add examples, and every build and review uses them, without being asked.
 > - "Use Jev" or `/synergy:jev` → Use Jev, the TypeSafe decision model, for quick sort, score and yes/no judgments. Optional: it needs a `TYPESAFE_API_KEY`, and no workflow needs it.
 >

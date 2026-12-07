@@ -6,6 +6,10 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.8.0
+
+- New skill: `build-spec` writes a functional spec, then a short Technical section of decisions and constraints, for a reader who needs both the behaviour and the build decisions in 1 item. It reads `functional-spec` and `user-story` and follows them, and states only the rules that combine them: the Technical section is allowed, each statement goes in 1 part only, and Technical stays at about 8 bullets or fewer.
+
 ## synergy 21.7.0
 
 - New skill: `spec-driven` runs spec-driven development in any language and test framework. It gives the rules in a spec worked examples, asks about each case nobody decided, and writes the examples as tests before the code. Rows for today's behaviour pass first, and rows for the new rule fail first, for the reason they state. Its framework table covers pytest, Jest, Vitest, Playwright, Go, JUnit, .NET, RSpec and Gherkin, and it needs no extra library.

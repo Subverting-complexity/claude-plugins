@@ -10,7 +10,7 @@ This skill writes a functional spec: what a feature does for its users, and the 
 
 The spec follows `_shared/wording-standard.md` and `_shared/banned-patterns.md`. When it goes into a tracker, it is a tracker body, so `_shared/body-standard.md` applies too: each paragraph and each bullet on one unwrapped line.
 
-A user story with an Overview and a Technical section is the `user-story` skill. Test steps are the `acceptance-criteria` skill. A check of a finished spec against the code is the `spec-hardening` skill. Turning the spec's examples into tests before the code is the `spec-driven` skill.
+A user story with an Overview and a Technical section is the `user-story` skill. A functional spec with a Technical section after it is the `build-spec` skill. Test steps are the `acceptance-criteria` skill. A check of a finished spec against the code is the `spec-hardening` skill. Turning the spec's examples into tests before the code is the `spec-driven` skill.
 
 ## Process
 
