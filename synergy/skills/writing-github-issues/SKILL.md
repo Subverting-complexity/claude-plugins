@@ -127,6 +127,7 @@ A story says what to deliver and the rules it follows, not how to build it. It d
 Add specialised sections only when the implementer would otherwise have to guess:
 
 - `## Business rules`
+- `## Examples`, a table of worked examples for a rule that could be applied in more than one way, by `skills/_shared/rule-examples.md`
 - `## Data model`
 - `## API contract`
 - `## UI/UX`

@@ -6,6 +6,12 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.7.0
+
+- New skill: `spec-driven` runs spec-driven development in any language and test framework. It gives the rules in a spec worked examples, asks about each case nobody decided, and writes the examples as tests before the code. Rows for today's behaviour pass first, and rows for the new rule fail first, for the reason they state.
+- New shared standard: `_shared/rule-examples.md` says when a rule needs examples, how to write them, how to mark what the work changes with `(new)`, and how they become tests. Approved examples are a contract: a builder or reviewer never changes, deletes, skips or loosens a row or its test to make it pass.
+- `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` add examples to a rule that could be applied in more than one way. `spec-hardening` checks each row against the code. `execute`, `bulk-execute` and `build` write the examples as tests before the code, and the reviews check those tests.
+
 ## synergy 21.6.0
 
 - `verify-feature` writes each concern as a short suggestion to the author, such as "I'd remove it", not as a question. Before, its rules opened every comment with a question and asked for the reason behind it, so comments came out long, question-led and hedged. A comment now leads with the finding or the fix, gives one reason at most, and asks a question only when the answer decides the fix. The tone pass changes only the voice, not the form or the length.

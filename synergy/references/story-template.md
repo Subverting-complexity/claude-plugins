@@ -36,6 +36,7 @@ Each of these is optional. An empty or obvious one is worse than none, and none 
 | Section | Add it when |
 | ------- | ----------- |
 | `## Business rules` | Concrete, testable rules the implementer would otherwise guess. Numbered. |
+| `## Examples` | A rule could be applied in more than one way, such as a rule with two inputs or a limit. A small table of worked examples, written by `skills/_shared/rule-examples.md`, with `(new)` on each result the story changes. The builder writes them as tests before the code. |
 | `## Data model` | Tables or entities created or modified. Markdown table: Column, Type, Description. |
 | `## API contract` | Method, path, request and response shape, status codes, auth. |
 | `## UI/UX` | Where it appears, the user flow, and the loading, empty, error and success states. |
