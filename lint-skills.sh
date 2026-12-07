@@ -263,6 +263,9 @@ done
 # drift apart on what a row means and who may change it.
 declare -a rule_example_files=(
     "synergy/skills/spec-driven/SKILL.md"
+    "synergy/skills/grill/SKILL.md"
+    "synergy/skills/_shared/judging-acceptance-criteria.md"
+    "synergy/skills/pr-body/SKILL.md"
     "synergy/skills/functional-spec/SKILL.md"
     "synergy/skills/user-story/SKILL.md"
     "synergy/skills/writing-github-issues/SKILL.md"

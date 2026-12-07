@@ -52,7 +52,7 @@ Bullets, following the bullet and level-of-detail rules in `_shared/body-standar
 
 ### Test plan
 
-How the change was verified, as bullets: the commands run, the kinds of test added, and anything checked by hand. Say plainly if part of it is unverified.
+How the change was verified, as bullets: the commands run, the kinds of test added, and anything checked by hand. Say plainly if part of it is unverified. When the build derived or assumed example rows (`_shared/rule-examples.md`), list them here, so a person can check them.
 
 Only leave this section out when there is genuinely nothing to run and nothing to check.
 

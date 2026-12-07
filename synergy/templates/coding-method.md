@@ -14,7 +14,7 @@ How `execute`, `bulk-execute` and `build` write code once a plan exists. It repl
 - Keep the change to what the plan names. Do not refactor unrelated code in the same change.
 - Give each unit one job, in the layer where the codebase puts that kind of work. Reuse an existing function rather than write a second copy.
 - Write the tests with the code, not after it. For a bug fix, write the test first and see it fail.
-- When the story or spec has examples, write them as tests before the code, by `skills/_shared/rule-examples.md` and job 2 of `skills/spec-driven/SKILL.md`. A row with no `(new)` mark passes before you start, and a `(new)` row fails for the reason it states. Never change, delete, skip or loosen a row or its test to make it pass: stop and report the row instead.
+- When the story or spec has examples, or a rule in it could be applied in more than 1 way, write the examples as tests before the code, by `skills/_shared/rule-examples.md` and job 2 of `skills/spec-driven/SKILL.md`. Derive the rows the story does not give, and mark them `derived`. A row with no `(new)` mark passes before you start, and a `(new)` row fails for the reason it states. Never change, delete, skip or loosen an approved row or its test to make it pass: report the row instead. Report each `derived` and `assumed` row too, for the pull request body.
 - Handle errors explicitly and validate input at system boundaries. For each call that can fail, decide what happens when it fails: no error swallowed, no work left half done.
 - When the change adds or alters a web screen, build it by `skills/ui-ux/SKILL.md`.
 - Name things the way the surrounding code does. A comment explains why, never what.

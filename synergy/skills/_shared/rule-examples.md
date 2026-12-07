@@ -2,7 +2,16 @@
 
 The single standard for stating a rule with worked examples, and for keeping those examples as the contract between the person who decides the behaviour and the person or agent who builds it. A spec writer uses it to add examples, a builder turns the examples into tests before the code, and a reviewer checks that the tests still match the examples. It works in any language and any test framework.
 
-`functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` use it when they write a rule. `spec-hardening` checks the examples against the code. `templates/coding-method.md` turns them into tests, and `_shared/review-checklist.md` checks those tests. `skills/spec-driven/SKILL.md` runs the whole method on its own.
+`grill`, `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` use it when they write a rule. `spec-hardening` checks the examples against the code. `_shared/judging-acceptance-criteria.md` counts each row as a criterion. `templates/coding-method.md` turns them into tests, and `_shared/review-checklist.md` checks those tests. `skills/spec-driven/SKILL.md` runs the whole method on its own.
+
+## A default, never a gate
+
+Examples are the default way to state a rule that needs them. They are never required: no spec, story, build or review fails because it has none. If the person says they do not want examples, write none.
+
+Who settles a case depends on whether a person is present:
+
+- **A person is present,** such as in `grill`, `feature-discovery`, `functional-spec`, `user-story`, `verify-feature` or `build`: settle each case with the person. Ask about every cell that nothing answers, with the result you suggest. Never fill a cell with a guess.
+- **No person is present,** such as in `execute`, `bulk-execute` or `orchestrate`: do not wait for a person, and do not stop the run for a missing example. Write the examples the story does not give, and mark them `derived`. Where a cell would be a guess, choose the result that matches the closest existing behaviour in the code, and mark it `assumed`. List the derived and assumed rows in the pull request body under `## Test plan`, so a person can read them later.
 
 ## When a rule needs examples
 
@@ -49,15 +58,16 @@ Example, a rule with a limit and a changed case:
 
 ## Gaps
 
-A table shows the cases that nobody decided. While you draft, put `?` in each cell that nothing answers. Then ask the person about each `?` before the spec is final, with the result you suggest. A decided cell gets its value. A cell that is still open stays out of the spec, and you list it in your reply. A builder must never get a `?` to guess at.
+A table shows the cases that nobody decided. While you draft, put `?` in each cell that nothing answers. With a person present, ask about each `?` before the spec is final, with the result you suggest. A decided cell gets its value. A cell that is still open stays out of the spec, and you list it in your reply. With no person present, settle it as `assumed`, as above. A spec never goes to a builder with a `?` in it.
 
 ## The examples are a contract
 
-Once the person approves the examples, only that person changes a row.
+A row that a person wrote or agreed, in a spec, a story or an issue, is approved. Only a person changes an approved row.
 
-- A builder or a reviewer never changes, deletes, skips or loosens a row, or the test made from it, to make a test pass.
-- If the code cannot meet a row, or a row looks wrong, stop and report it. The row and its test stay as they are until the person decides.
-- A builder can add a row for a case the spec does not cover. Mark it as added, and report it, so the person can approve it.
+- A builder or a reviewer never changes, deletes, skips or loosens an approved row, or the test made from it, to make a test pass.
+- If the code cannot meet an approved row, or the row looks wrong, report it, and leave the row and its test as they are. With no person present, hand the story to a person, because the story contradicts itself.
+- A `derived` or `assumed` row is not approved. The builder can correct it, and says so in the pull request body.
+- A builder can add a row for a case the spec does not cover. Mark it `derived`.
 
 ## From examples to tests
 

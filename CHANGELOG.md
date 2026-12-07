@@ -8,9 +8,10 @@ update appears to do nothing.
 
 ## synergy 21.7.0
 
-- New skill: `spec-driven` runs spec-driven development in any language and test framework. It gives the rules in a spec worked examples, asks about each case nobody decided, and writes the examples as tests before the code. Rows for today's behaviour pass first, and rows for the new rule fail first, for the reason they state.
+- New skill: `spec-driven` runs spec-driven development in any language and test framework. It gives the rules in a spec worked examples, asks about each case nobody decided, and writes the examples as tests before the code. Rows for today's behaviour pass first, and rows for the new rule fail first, for the reason they state. Its framework table covers pytest, Jest, Vitest, Playwright, Go, JUnit, .NET, RSpec and Gherkin, and it needs no extra library.
 - New shared standard: `_shared/rule-examples.md` says when a rule needs examples, how to write them, how to mark what the work changes with `(new)`, and how they become tests. Approved examples are a contract: a builder or reviewer never changes, deletes, skips or loosens a row or its test to make it pass.
-- `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` add examples to a rule that could be applied in more than one way. `spec-hardening` checks each row against the code. `execute`, `bulk-execute` and `build` write the examples as tests before the code, and the reviews check those tests.
+- Examples are a default, never a gate. With a person present, `grill`, `feature-discovery`, `functional-spec`, `user-story`, `verify-feature` and `build` settle every open case with the person, and never fill a cell with a guess. `grill` builds the table from the sources and asks about each cell they do not answer. With no person present, `execute`, `bulk-execute` and `orchestrate` never stop for a missing example: the builder writes the rows the story does not give as `derived`, settles a guess by the closest existing behaviour as `assumed`, and lists both in the pull request's `## Test plan`.
+- `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` add examples to a rule that could be applied in more than one way, unless the person does not want them. `spec-hardening` checks each row against the code. Each row counts as an acceptance criterion. `execute`, `bulk-execute` and `build` write the examples as tests before the code, and the reviews check those tests.
 
 ## synergy 21.6.0
 

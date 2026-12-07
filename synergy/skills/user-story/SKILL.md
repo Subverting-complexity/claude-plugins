@@ -72,7 +72,7 @@ Write as prose. Keep it to one or two short paragraphs. If the feature is visual
 
 ### Examples (only when a rule needs them)
 
-When a rule could be applied in more than one way, such as a rule with two inputs or a limit, add a `## Examples` section after the Overview, inside the body block and before the `---`. Write it by `_shared/rule-examples.md`: the rule in a sentence, then a small table in the product's words, with `(new)` on each result the story changes. Never leave a `?` cell in the story: ask about it, and list any cell still open in your reply. Do not repeat the examples in Technical or in the acceptance criteria. The builder turns them into tests before the code, by the `spec-driven` skill.
+When a rule could be applied in more than one way, such as a rule with two inputs or a limit, add a `## Examples` section after the Overview by default. Leave it out if the user does not want it. It goes inside the body block and before the `---`. Write it by `_shared/rule-examples.md`: the rule in a sentence, then a small table in the product's words, with `(new)` on each result the story changes. Never leave a `?` cell in the story: ask about it, and list any cell still open in your reply. Do not repeat the examples in Technical or in the acceptance criteria. The builder turns them into tests before the code, by the `spec-driven` skill.
 
 ### Technical
 
