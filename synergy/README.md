@@ -201,6 +201,7 @@ The plugin bundles the following skills. The orchestrators (`execute`, `bulk-exe
 | `tone`                | Polishes correspondence in the user's voice       |
 | `demo`                | Builds a one-screen, interactive HTML walkthrough of a system or proposal for business readers, with its own look for each subject |
 | `functional-spec`     | Writes a functional spec: the problem, the goal, then the behaviour as short, testable rules, with no technical design |
+| `build-spec`          | Writes a functional spec, then a short Technical section of decisions and constraints, by combining `functional-spec` and `user-story` |
 | `spec-driven`         | Spec-driven development in any language: gives a spec's rules worked examples by `_shared/rule-examples.md`, then writes them as failing tests before the code. The spec skills add the examples, and every build and review uses them without being asked |
 | `ui-ux`               | The UI and UX rules for web business apps: show the exception, 1 task on 1 surface, compact and calm. Used by `mockup`, by every build and review that changes a screen, or by name |
 | `mockup`              | Builds a clickable mock-up of new or changed screens from a story, spec or idea, reusing the product's own look, as a standalone HTML file for users |
