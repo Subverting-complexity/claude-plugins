@@ -15,10 +15,10 @@ A user story with an Overview and a Technical section is the `user-story` skill.
 ## Process
 
 1. **Read the sources.** Read the notes, the chat, the decisions, the issue and the mock-up in full. If the feature changes an existing product, read the code that does the job today, so the spec uses the product's own words and states what does not change.
-2. **Settle the open points.** Settle every point that the sources answer. If points are still open, ask about them in 1 batch, with the option you suggest for each. Only when the person wants to explore an idea that nobody has decided, run `skills/grill/SKILL.md` first.
+2. **Settle the open points.** Settle every point that the sources answer. If points are still open, run `skills/grill/SKILL.md` on them with the person, with the option you suggest for each. Do not write the spec until each point has an answer. If no person is present, follow the grill's **No person present** rule and stop.
 3. **Write the spec** in the shape below.
 4. **Check the spec** against the checklist below once, and fix what you find. If a mock-up exists, check both ways: each screen, control and rule in the mock-up is in the spec, and each rule in the spec is in the mock-up.
-5. **Hand over.** Give the spec, then list the open points and assumptions in your reply, not in the spec. If the person asks you to put it into a tracker, write it in that tracker's format, and show the change before you make it.
+5. **Hand over.** Give the spec, then list any assumption in your reply, not in the spec. If the person asks you to put it into a tracker, write it in that tracker's format, and show the change before you make it.
 
 ## Shape
 
@@ -29,7 +29,7 @@ A user story with an Overview and a Technical section is the `user-story` skill.
 - **Bullets inside each section.** 1 rule in each bullet. Use a nested list for a set of conditions or results, such as "when all of these are true".
 - **Examples under a rule** that a reader could apply in more than 1 way, such as a rule with 2 inputs or a limit. Add them by default, and leave them out if the person does not want them. Write them by `_shared/rule-examples.md`: a small table in the product's words, `(new)` on each result the work changes, and no `?` cell left in the spec. Ask about each cell that the sources do not answer in the batch of step 2.
 
-Leave out sections that carry nothing. Do not add an overview, a technical section, acceptance criteria, an open questions section, an out of scope section, or a status, date or author line, unless the person asks.
+Leave out sections that carry nothing. Do not add an overview, a technical section, acceptance criteria, an open questions section, an out of scope section, or a status, date or author line, unless the person asks. Ownership, sign-offs and highly technical detail are not in the scope of a spec. Never add a statement of who owns what, a step that asks a person, a team or a department to confirm, approve, record or decide something, a list of things to confirm or record, or speculation.
 
 ## How to write the rules
 
@@ -51,5 +51,5 @@ Leave out sections that carry nothing. Do not add an overview, a technical secti
 - Each rule appears once. 2 rules do not contradict each other.
 - Each screen, flow and state that the person agreed has a section or a bullet.
 - No rule describes the technical design.
-- No decision appears that the person did not make. An open point is in the reply, not in the spec.
+- No decision appears that the person did not make. No open point, unknown, sign-off, ownership statement or speculation is in the spec.
 - If a mock-up exists, the spec and the mock-up match both ways.

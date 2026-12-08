@@ -119,7 +119,7 @@ The title lives in the title field. Never repeat it as a heading in the body.
 - Investigation history, debugging steps, grep results, failed theories, or any other proof that the work was done thoroughly.
 - The same information in two sections.
 - Implementation detail that does not change what the reader has to do, including lists of identifiers (section 5).
-- Certainty the source did not have. Keep "likely", "may" and open questions as they were written.
+- Certainty the source did not have. Keep "likely", "may" and open questions as written, except in a story or a spec, which holds none.
 - Anything in `_shared/banned-patterns.md`. It applies to bodies in full, and no entry point relaxes it.
 
 ---

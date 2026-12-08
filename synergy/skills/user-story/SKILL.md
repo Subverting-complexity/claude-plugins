@@ -16,6 +16,27 @@ Whichever destination it has, the story is a tracker body, so `_shared/body-stan
 
 Write user stories that give developers a clear picture of what to build and why. Every story follows the same structure so readers know exactly where to look: a business-facing Overview and an implementation-focused Technical section.
 
+## Settle Every Unknown First
+
+A story is a build instruction. It holds facts, decisions and rules only. Before you write it:
+
+1. Read the notes, the chat and the existing code that the story changes. Settle each point that they answer.
+2. If a point is still unclear, ask the person. Run `skills/grill/SKILL.md` on the open points, with the option you suggest for each. If you can find the answer in documentation or code, find it first and ask only what is left.
+3. Write each answer into the story as a rule or a fact.
+
+These are not in the scope of a story. Never put them in one:
+
+- Ownership: who owns a table, a secret, a step or a decision.
+- Sign-offs: a step that asks a person, a team or a department to confirm, approve, record or decide something.
+- Highly technical detail that the developer decides while building, such as each class, column, setting or command.
+- An open question, an unknown, or an item "to confirm".
+- A "Results to Record" section, or a step that tells the developer to record, report or find out something on the story.
+- Speculation, such as "I think it probably does not".
+
+A spike states the question it answers and the checks that decide it. It lists no other unknowns.
+
+If no person is present, follow the grill's **No person present** rule: list the questions in your reply and stop. Do not write the story from guesses.
+
 ## Output Format
 
 The entire output must be wrapped in code blocks so the user can copy/paste directly into their project management tool. This is critical: every section goes inside its own fenced code block (triple backticks). Do not output raw markdown headers outside of code blocks.
@@ -80,6 +101,8 @@ When a rule could be applied in more than one way, such as a rule with two input
 
 The Technical section is the implementation plan. It tells a developer what to build and what to keep in mind.
 
+**Write direct build steps.** For a change to existing code, give 3 things: where the code is, as a link to the file in its repository; what it does now; and what it must do. For example: "Update `devops_work_items_extraction.py` (link). It keeps 44 fields of each work item now. It must keep every field." For new code, say what to build and the rules it follows. Say what to do, not what not to do. Add a "do not" rule only when a developer would probably do that thing otherwise. Keep each bullet to 1 or 2 sentences.
+
 **State decisions and constraints, not a design.** Say what the developer must build, the rules it must follow and the decisions already made. Leave out what the developer will decide while building: the classes, endpoints, entities, commands and components they will create, and the field-by-field or column-by-column layout. Keep a specific name or structure only where the story depends on it: something already fixed by an existing system, a contract another team reads, or a field that is itself a requirement. If the user gives detailed notes, keep their decisions and rules and fold their inventories into a sentence or a count. A story with more than about 8 bullets in Technical is probably two stories, so say so and offer to split it. See `_shared/body-standard.md` → **Level of detail**.
 
 Common elements in a Technical section (include what's relevant):
@@ -88,7 +111,7 @@ Common elements in a Technical section (include what's relevant):
 - **Data structure / JSON**: When the feature involves configuration or schema changes, show the relevant JSON structure. Include enough to be unambiguous, not necessarily every field.
 - **Rules and constraints**: Validation rules, field relationships, edge cases to handle.
 - **Backend changes**: API changes, new fields, new tables, new scripts.
-- **Scope boundaries**: What's explicitly out of scope (e.g., "downstream Python logic is out of scope for this story").
+- **Out of Scope**: Only work that a developer would probably pull in by mistake, usually 0 to 3 bullets (e.g., "downstream Python logic is out of scope for this story"). Leave the section out when nothing qualifies. Do not list everything that the story does not do.
 
 Organize with subheadings when the technical section covers multiple areas (UI, JSON, Backend, etc.). For simpler stories, bullets under a single Technical heading are fine.
 
@@ -192,3 +215,4 @@ If given rough notes or an existing write-up to clean up:
 4. Bold key identifiers
 5. Organize technical details under appropriate subheadings
 6. Preserve every decision, rule and constraint from the original. Fold lists of names (classes, fields, components) into a sentence or a count unless the story depends on the exact names. Keep a JSON structure or query only where it is a contract the story must meet
+7. Remove each unknown, record step, sign-off, ownership statement, piece of speculation and highly technical detail. Ask the person about the point behind it, as **Settle Every Unknown First** says, and write the answer in its place

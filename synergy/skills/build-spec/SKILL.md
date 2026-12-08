@@ -25,6 +25,7 @@ This skill does not repeat the 2 skills it combines. Read both before you write,
 
 - **The Technical section is allowed.** This overrides the `functional-spec` rule that leaves out a technical section. All other `functional-spec` rules still apply to the spec part.
 - **Each statement goes in 1 part only.** What the user and the system do goes in the behaviour sections. A decision about how to build it goes in Technical. Technical does not repeat a rule, and a behaviour section does not name a table, class, endpoint or file.
+- **Technical uses direct build steps,** as in `user-story`: where the code is, what it does now, and what it must do.
 - **Technical stays short.** If Technical has more than about 8 bullets, the item is probably 2 items. Say so, and offer to split it.
 - **Examples go in the behaviour sections only.** Do not repeat them in Technical or in the acceptance criteria.
 - **Output.** For a project management tool, use the code blocks of `user-story`. For a GitHub issue, `skills/writing-github-issues/SKILL.md` takes priority, as it does for `user-story`.
@@ -34,4 +35,5 @@ This skill does not repeat the 2 skills it combines. Read both before you write,
 Use the `functional-spec` checklist, then check these once:
 
 - Technical states no behaviour that a behaviour section does not already state.
-- Each decision in Technical was made by the person or is fixed by an existing system. An open point is in your reply, not in the build spec.
+- Each decision in Technical was made by the person or is fixed by an existing system.
+- The build spec holds no open point, no step to record or confirm, no sign-off, no ownership statement, no highly technical detail and no speculation. Ask about each one before you write, as `user-story` says.
