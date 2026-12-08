@@ -6,6 +6,10 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.10.0
+
+- `bulk-execute` now stops at 6 hours, not 90 minutes. Runs at a high reasoning effort take longer per story, so the 90-minute timeout dropped stories that the budget had room for.
+
 ## synergy 21.9.0
 
 - `user-story`, `functional-spec` and `build-spec` ask about each unclear point before they write, through a `grill` session, and never put an unknown in the story or spec. Ownership, sign-offs from people, teams or departments, and highly technical detail are not in the scope of a story or spec. A story or spec also holds no open questions, no "Results to Record" section and no speculation. A spike states only its question and its checks.

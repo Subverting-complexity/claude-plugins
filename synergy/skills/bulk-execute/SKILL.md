@@ -59,7 +59,7 @@ If the API quota read at the start is below **300**, do not start: say so and su
 Stay under ~150k tokens in this context for the whole run; the builder of each story spends its own. (Design rationale: `docs/rationale/bulk-execute-rationale.md`, not read at runtime.)
 
 - **Commit per story, push after each**, so an unexpected end leaves whole stories on the branch.
-- Only when the group does not fit the budget, a story has to be dropped, or the 90-minute timeout is reached, read `references/timeout-and-drop.md` and follow it.
+- Only when the group does not fit the budget, a story has to be dropped, or the 6-hour timeout is reached, read `references/timeout-and-drop.md` and follow it.
 
 ## Mode selection
 
@@ -160,7 +160,7 @@ Group 1's pull request is merged, or stopped at a condition Phase 10 names. Befo
 1. **Drop group 2 unbuilt** with `wf drop-group --group 2 --reason "{why}"` when any of these holds, and report each story it returns by number, title and reason:
    - `.claude/self-review.flag` exists: group 1's review ran inline, so group 2's would too.
    - Group 1 did not merge and a story in group 2 waits on a story in group 1.
-   - The 90-minute timeout or the session budget is spent.
+   - The 6-hour timeout or the session budget is spent.
 2. Otherwise, `rm -f .claude/gate-failed.flag`, which belonged to group 1, and run Phases 2 to 10 for group 2 from `origin/{default-branch}`, fetched again so it holds group 1's merge.
 
 ---
