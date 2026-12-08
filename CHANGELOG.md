@@ -6,6 +6,12 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.9.0
+
+- `user-story`, `functional-spec` and `build-spec` ask about each unclear point before they write, through a `grill` session, and never put an unknown in the story or spec. Ownership, sign-offs from people, teams or departments, and highly technical detail are not in the scope of a story or spec. A story or spec also holds no open questions, no "Results to Record" section and no speculation. A spike states only its question and its checks.
+- The `user-story` Technical section uses direct build steps: where the code is, as a link; what it does now; and what it must do. It says what to do, not what not to do. Out of Scope lists only work that a developer would probably pull in by mistake, usually 0 to 3 bullets.
+- `_shared/body-standard.md` keeps "likely", "may" and open questions as written, except in a story or a spec, which holds none.
+
 ## synergy 21.8.0
 
 - New skill: `build-spec` writes a functional spec, then a short Technical section of decisions and constraints, for a reader who needs both the behaviour and the build decisions in 1 item. It reads `functional-spec` and `user-story` and follows them, and states only the rules that combine them: the Technical section is allowed, each statement goes in 1 part only, and Technical stays at about 8 bullets or fewer.
