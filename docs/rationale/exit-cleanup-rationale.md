@@ -37,7 +37,7 @@ Every one, without exception:
 - Phase 7 completes successfully (claim already released in its step 4; the re-run here is a harmless no-op).
 - Blocked via `/synergy:block-story` (which releases the claim for you — the re-run here is a no-op).
 - Unrecoverable error (after leaving the failure comment).
-- Session-budget or 45-minute timeout exit.
+- Session-budget or 2-hour timeout exit.
 - API rate-limit pause.
 - One-session overflow (partial slice shipped, follow-ups filed).
 

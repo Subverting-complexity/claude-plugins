@@ -14,9 +14,9 @@ The sub-agent uses the session's model and reasoning effort because the person c
 
 An `execute` run that a Builder was started for does not start a second Builder: it is already that story's sub-agent. Claude Code allows three layers of agents by default, and an `orchestrate` run uses two: the round, then its story builders and reviewer.
 
-## Why the 45-minute timeout check
+## Why the 2-hour timeout check
 
-The harness can kill a long-running session mid-work. Checking elapsed time before each phase and, past ~45 minutes, getting to a committable state and exiting cleanly means the harness never kills the session with nothing saved. A partial PR with clear "remaining work" notes is worth more than an abandoned session with no artifact — which is why the timeout path ships a real PR when the work is shippable, and otherwise hands the issue to a person (`Ownership` `Human`, stage `Non-code`) with a comment rather than opening a PR for incomplete work.
+The harness can kill a long-running session mid-work. Checking elapsed time before each phase and, past ~2 hours, getting to a committable state and exiting cleanly means the harness never kills the session with nothing saved. A partial PR with clear "remaining work" notes is worth more than an abandoned session with no artifact — which is why the timeout path ships a real PR when the work is shippable, and otherwise hands the issue to a person (`Ownership` `Human`, stage `Non-code`) with a comment rather than opening a PR for incomplete work.
 
 ## Why the rate-limit pause
 

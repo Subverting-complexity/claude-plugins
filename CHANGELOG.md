@@ -6,6 +6,10 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.11.0
+
+- `execute` now stops at 2 hours, not 45 minutes. Runs at a high reasoning effort take longer per story, so the 45-minute timeout stopped stories that were nearly done.
+
 ## synergy 21.10.0
 
 - `bulk-execute` now stops at 6 hours, not 90 minutes. Runs at a high reasoning effort take longer per story, so the 90-minute timeout dropped stories that the budget had room for.
