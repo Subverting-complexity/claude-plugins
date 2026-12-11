@@ -6,6 +6,13 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 21.12.0
+
+- `spec-driven` and `_shared/rule-examples.md` require a coverage list. A table stays optional for each rule, but every rule and acceptance criterion is in the list, with 1 line for how it is tested: a table and its rows, 1 test with no table and the reason, or not tested locally and the reason. A person sees the list with the tables at sign-off, before any test is written. With no person present, it goes in the pull request body under `## Test plan`. Before this, a build could leave out a rule and nobody saw it.
+- `_shared/rule-examples.md` has 2 more table shapes, each with a worked example: data in, data out for ETL and data work, and event and effects for behaviour such as an email, a file or the next pipeline step. An effect is tested with a fake that records each call, made the way the closest existing test makes it.
+- A rule that passes through an outside system, such as a database, a queue or a cloud service, goes in plain code that local tests can check, and the code that calls the system stays thin. The coverage list marks the rows that need a real environment, and they get manual test steps from `acceptance-criteria`. Reviews accept those rows without a local test.
+- Job 2 of `spec-driven` adds a stub for each new class, function or method before the tests run, with its final name and signature and the language's not-implemented error. A `(new)` row then fails at the rule, not on code that does not compile or a missing method. A `(new)` row that passes against a stub has a test to fix.
+
 ## synergy 21.11.0
 
 - `execute` now stops at 2 hours, not 45 minutes. Runs at a high reasoning effort take longer per story, so the 45-minute timeout stopped stories that were nearly done.

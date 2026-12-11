@@ -129,7 +129,8 @@ jobs:
         # Raised in 18.9.0: user-facing-communication now states the ASD-STE100 sentence style, which every workflow loads.
         # Raised in 19.3.0: body-standard.md has a Level of detail section, which every workflow that writes a body loads.
         # Raised in 21.7.0: the Tests check also covers an issue's `## Examples`, so a review catches a row weakened to make its test pass.
-        run: bash count-tokens.sh synergy/skills/pr-review/references/pr-workflow.md --budget 13980
+        # Raised in 21.12.0: the Tests check accepts a row that the coverage list marks not tested locally, with manual test steps, so a review does not fail the thin code that calls an outside system.
+        run: bash count-tokens.sh synergy/skills/pr-review/references/pr-workflow.md --budget 14010
 
       - name: Check build every-run load
         shell: bash
