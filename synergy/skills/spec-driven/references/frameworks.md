@@ -18,5 +18,6 @@ Use the framework the project already has. This table gives the usual form for e
 
 - **No expected-failure marker.** Where the framework has none, a skip is the fallback, and a skipped test does not run. Write the reason in the skip, and remove the skip in the change that builds the rule. Where the work and its tests land in 1 pull request, no marker is needed.
 - **A strict marker is better.** A marker that fails the run when the test passes, such as `xfail(strict=True)` or RSpec `pending`, tells you when to remove it.
+- **A stub.** Raise the language's not-implemented error: `NotImplementedError` in Python and Ruby, `NotImplementedException` in C#, `UnsupportedOperationException` in Java, `TODO()` in Kotlin, `throw new Error("not implemented")` in JavaScript and TypeScript, and `panic("not implemented")` in Go. Where the project already has its own form, use that.
 - **A grid.** Turn each cell into 1 case of 3 values, such as status, action and result, and use the table-driven form above.
 - **Gherkin.** Use it only when the project already does. It needs step definitions for each sentence, so it costs more than a plain table-driven test.
