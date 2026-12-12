@@ -7,7 +7,7 @@ depends-on:
 ---
 # Feature Discovery
 
-Turn a feature, change, requirement or brand-new project into buildable stories. The interview that gets there is the `grill` skill's; this skill decides what the interview must cover and what gets built from its answers. A request to stress-test a plan without producing stories is a grill on its own: run `/synergy:grill` instead.
+Turn a feature, change, requirement or brand-new project into buildable stories. The interview that gets there is the `grill` skill's; this skill decides what the interview must cover and what gets built from its answers. A request to stress-test a plan without producing stories is a grill on its own: run `/synergy:grill` instead. A full spec for 1 story, with signed-off examples and a plan to build from, is `/synergy:spec`.
 
 ## Output standard
 

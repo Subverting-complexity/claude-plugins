@@ -116,4 +116,4 @@ This section is informational. The board is a view for people, with its columns 
 
 ## Bundled Skills
 
-Available as `/synergy:*`: acceptance-criteria, build, build-spec, bulk-execute, code-architect, demo, pr-review, ecosystem-setup, execute, feature-discovery, grill, mockup, pr-body, preflight, spec-driven, spec-hardening, support-request, tone, ui-ux, user-story, user-facing-communication, verify-feature, writing-github-issues.
+Available as `/synergy:*`: acceptance-criteria, build, bulk-execute, code-architect, demo, pr-review, ecosystem-setup, execute, feature-discovery, grill, mockup, pr-body, preflight, spec, spec-driven, spec-hardening, support-request, tone, ui-ux, user-story, user-facing-communication, verify-feature, writing-github-issues.

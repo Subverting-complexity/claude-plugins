@@ -24,7 +24,8 @@ Run both from a normal shell, not inside a Claude Code session, then restart the
 | `/synergy:bulk-execute 41 43 47` | Build exactly these stories together     |
 | `/synergy:orchestrate --parent 12` | Run `bulk-execute` in rounds, one at a time, over an Epic, a Feature, a list of stories or the open pool, checking each round against GitHub, until the scope is done or a stop condition holds |
 | `/synergy:pr-review`          | Review (or rework + re-review) the next PR |
-| `/synergy:build`                | Plan, build, verify and commit a local task or story, then have a fresh agent review it and commit its fixes on the same branch, with no issue, status or PR |
+| `/synergy:spec`                 | Plan one story and write its full spec, with an interview and a sign-off on its examples; writes it to a GitHub issue, with its fields, when asked |
+| `/synergy:build`                | The manual route: build one task or story from a signed-off spec (running `spec` first when there is none), tests first, 2 fresh reviews, local commits only |
 | `/synergy:block-story`          | Mark current story as blocked            |
 | `/synergy:report-issue`         | Create a bug/arch/debt issue             |
 | `/synergy:setup`                | Interactive project onboarding wizard    |
@@ -182,7 +183,8 @@ The plugin bundles the following skills. The orchestrators (`execute`, `bulk-exe
 | `bulk-execute`        | The same loop for the stories that fill an effort budget, as at most two PRs |
 | `orchestrate`         | Runs `bulk-execute` as a series of rounds over a scope, one round at a time, with a ledger checked against GitHub after each. It starts a round only when the Claude plan limits have room (5-hour, weekly, and a budget for the day taken from what is left of the week), with settings it asks each person for on first use, and `--dry-run` shows the decision without starting anything |
 | `code-architect`      | Architecture design and audit (SOLID + Clean)     |
-| `build`               | Orchestrator for local work: plan → build → verify → commit → independent review and fixes, no issue or PR |
+| `spec`                | Plans one story or change and writes its full spec: explore, interview, sign-off on the examples and the coverage list, then the spec. Writes a GitHub issue when asked, in the Synergy story shape with its fields where the project has `ClaudeProject.md` |
+| `build`               | Orchestrator for local work, the manual route: signed-off spec → stubs → failing tests → code → 2 independent reviews → final checks → local commits, no PR |
 | `pr-review`           | Deep PR review, labels, optional auto-merge; also reviews a local change, with a React Native checklist |
 | `verify-feature`      | A short report to read before merging: a summary, a verdict, then each concern and nitpick as a short suggestion to the author. Changes nothing |
 | `spec-hardening`      | A report on a spec before it is built: what it misses, gets wrong or leaves open, checked against the codebase. Changes nothing |
@@ -201,7 +203,6 @@ The plugin bundles the following skills. The orchestrators (`execute`, `bulk-exe
 | `tone`                | Polishes correspondence in the user's voice       |
 | `demo`                | Builds a one-screen, interactive HTML walkthrough of a system or proposal for business readers, with its own look for each subject |
 | `functional-spec`     | Writes a functional spec: the problem, the goal, then the behaviour as short, testable rules, with no technical design |
-| `build-spec`          | Writes a functional spec, then a short Technical section of decisions and constraints, by combining `functional-spec` and `user-story` |
 | `spec-driven`         | Spec-driven development in any language: gives a spec's rules worked examples by `_shared/rule-examples.md`, then writes them as failing tests before the code. The spec skills add the examples, and every build and review uses them without being asked |
 | `ui-ux`               | The UI and UX rules for web business apps: show the exception, 1 task on 1 surface, compact and calm. Used by `mockup`, by every build and review that changes a screen, or by name |
 | `mockup`              | Builds a clickable mock-up of new or changed screens from a story, spec or idea, reusing the product's own look, as a standalone HTML file for users |

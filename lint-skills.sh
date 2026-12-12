@@ -111,6 +111,7 @@ declare -a issue_authoring_files=(
     "synergy/skills/feature-discovery/SKILL.md"
     "synergy/skills/user-story/SKILL.md"
     "synergy/references/story-template.md"
+    "synergy/skills/spec/references/github.md"  # writes a spec to an issue
     "synergy/templates/CLAUDE.md"             # the rules written into a target project
     "synergy/skills/_shared/wording-standard.md"  # states the precedence
 )
@@ -146,6 +147,7 @@ declare -a body_authoring_files=(
     "synergy/skills/pr-body/references/component-format.md"
     "synergy/skills/writing-github-issues/SKILL.md"
     "synergy/templates/body-file-write.md"     # the write mechanics
+    "synergy/skills/spec/references/spec-document.md"  # a spec is a tracker body
     "synergy/skills/_shared/wording-standard.md"  # states the precedence
 )
 
@@ -216,6 +218,7 @@ done
 # one of them goes back to treating a thin list as complete.
 declare -a criteria_judging_files=(
     "synergy/skills/build/SKILL.md"
+    "synergy/skills/spec/SKILL.md"
     "synergy/skills/verify-feature/SKILL.md"
     "synergy/skills/pr-review/references/local-review.md"
 )
@@ -272,6 +275,9 @@ declare -a rule_example_files=(
     "synergy/references/story-template.md"
     "synergy/skills/feature-discovery/SKILL.md"
     "synergy/skills/spec-hardening/SKILL.md"
+    "synergy/skills/spec/SKILL.md"
+    "synergy/skills/spec/references/spec-document.md"
+    "synergy/skills/build/SKILL.md"
     "synergy/templates/coding-method.md"
     "synergy/skills/_shared/review-checklist.md"
     "synergy/skills/pr-review/references/pr-workflow.md"
@@ -299,6 +305,7 @@ declare -a issue_creating_files=(
     "$ISSUE_STANDARD"
     "synergy/commands/report-issue.md"
     "synergy/skills/feature-discovery/SKILL.md"
+    "synergy/skills/spec/references/github.md"
 )
 
 if [ ! -f "$TEMPLATE_PROC" ]; then

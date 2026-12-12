@@ -6,6 +6,18 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 22.0.0
+
+Breaking: `build` now asks questions and needs a sign-off before it writes code, and `build-spec` is removed.
+
+- There are 2 routes to build. `execute` is the agent route: it takes a GitHub issue to a merged pull request with no person in the loop, as before. `build` is the manual route: the person takes part in the spec, and the run ends at local commits.
+- New `spec` skill. It plans 1 story or change and writes its full spec: a planning sub-agent explores the code, the grill interviews the person, `spec-driven` drafts the example tables and the coverage list, the person signs them off, and a final plan names the stubs and the tests. It writes to a GitHub issue only when asked, after 1 confirmation. In a repository with `ClaudeProject.md`, the issue takes the story shape of `writing-github-issues`, and `wf issue-apply` writes its `Priority`, `Effort`, `Ownership`, area and `Classification` in the same call, so `execute` can build it. Elsewhere it uses `gh`, or gives the spec to copy. A quick mode writes the document only.
+- `build` is rewritten. It builds from a signed-off spec, and runs `spec` first when there is none. It adds stubs, writes the examples as failing tests, builds, and always runs 2 reviews by fresh `Reviewer` agents in local mode; the second does not see the findings of the first. It runs the quality gate once at the end, or, when no gate is named, compiles the changed projects and runs the tests from the tables. It keeps its state in `.claude/work/{slug}/`, which git ignores, so a new session can resume it in the same checkout. Before 22.0.0, `build` planned with `code-architect` and did not stop for confirmation.
+- `build-spec` is removed. `spec` writes the same shape (a functional spec and a Technical section) with examples, a coverage list and acceptance criteria, and it triggers on "build spec".
+- `pr-body` reads a `build` work folder when it describes a branch from `build`, and can open or update the pull request when the person asks.
+- The `Reviewer` agent's local mode reads a `spec` work folder: its signed-off rows are the contract, and it never changes the spec, the plan or the state file.
+- Ported from the `ForzaNet` project skills, made generic.
+
 ## synergy 21.12.0
 
 - `spec-driven` and `_shared/rule-examples.md` require a coverage list. A table stays optional for each rule, but every rule and acceptance criterion is in the list, with 1 line for how it is tested: a table and its rows, 1 test with no table and the reason, or not tested locally and the reason. A person sees the list with the tables at sign-off, before any test is written. With no person present, it goes in the pull request body under `## Test plan`. Before this, a build could leave out a rule and nobody saw it.
