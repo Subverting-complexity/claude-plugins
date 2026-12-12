@@ -77,7 +77,7 @@ An issue is written with its fields in the same call, by `wf issue-apply`. Never
 
 - **`area`:** run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" areas` once. Choose the row whose `description` best covers the work, and use its `name`. When `TYPESAFE_API_KEY` is set, the `area` check of `skills/jev/SKILL.md` can choose it. When the command returns a `count` of 0, the project does not use areas: leave `area` out.
 - **`kind`:** `story` for new or changed behaviour, `bug` when the spec fixes behaviour that is wrong now.
-- **On an update,** leave out each of these fields that the issue already has, so you do not overwrite a value that a person set. Add a field only when the person changes it at the confirmation, or when `wf issue-apply` exits 22 because the issue has no value for it.
+- **On an update,** leave out `area` and each field below that the issue already has, so you do not overwrite a value that a person set. Leave out `kind` too when the issue already has a type: with no `field-type`, `wf issue-apply` writes the kind's default `Classification` over the one the issue has. Add a field only when the person changes it at the confirmation, or when `wf issue-apply` exits 22 because the issue has no value for it.
 - **`field-priority`:** `Urgent`, `High`, `Medium` or `Low`. Suggest a value with the `priority` check of `skills/jev/SKILL.md` when the key is set, else judge it. The person confirms it in **4. Show the change**.
 - **`field-effort`:** from the plan's **Size**: `Low`, `Medium` or `High`.
 - **`field-ownership`:** `Code agent`. Use `Human` only for a spec that a person must finish, with the `[Manual] ` title prefix and a `## Manual step` section, by `skills/writing-github-issues/SKILL.md`.
@@ -99,7 +99,7 @@ Write after 1 confirmation. In Synergy mode, ask with `AskUserQuestion`, with th
 
 ### 5. Write
 
-**Synergy mode:** 1 call. Write the spec file `.claude/work/{slug}/issue-spec.json` with the Write tool, with 1 entry. Add `"number"` to update an issue; leave it out to create one.
+**Synergy mode:** 1 call. Write the spec file `.claude/work/{slug}/issue-spec.json` with the Write tool, with 1 entry. Add `"number"` to update an issue; leave it out to create one. On an update, also leave out each key that **On an update** in step 3 drops.
 
 ```json
 {"issues": [{"key": "{slug}",
@@ -118,7 +118,7 @@ Write after 1 confirmation. In Synergy mode, ask with `AskUserQuestion`, with th
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" issue-apply .claude/work/{slug}/issue-spec.json
 ```
 
-Read the exit code. **0**: done; the issue number is written back into the spec file. **22**: the spec is wrong, such as a missing field or an unknown area; fix it and run again. **23** or **24**: the issue exists, but some metadata did not land; run the same spec again, which fills only what is missing, and never report the issue as filed while a required field is unset. **21**: the org defines no issue types or fields; say so, and do not file it by hand.
+Read the exit code. **0**: done; the issue number is written back into the spec file. **22**: the spec is wrong, such as a missing field or an unknown area; fix it and run again. **23** or **24**: the issue exists, but some metadata did not land; run the same spec again, which fills only what is missing, and never report the issue as filed while a required field is unset. **21**: the org defines no issue types or fields; say so, and do not file it by hand. **20**: the environment is broken, such as a `ClaudeProject.md` that it cannot read or a failed GitHub call; give its `reason`, and stop.
 
 **Generic mode:** 1 call. The repository has no `ClaudeProject.md`, so `wf issue-apply` cannot run there, and `gh` is the write path. Leave out `--title` when the title does not change:
 
