@@ -65,6 +65,7 @@ The description is made up of one or more **component/module sections**, each fo
 - Include the `## Summary` section by default (see above); only omit it for a genuinely trivial, self-explanatory change
 - Keep bullets factual and specific; avoid vague filler like "various improvements"
 - Repeat as many `## Component` sections as needed to cover all changes
+- For a branch from `build` (see `from-build.md` in this folder), end with a `## Testing` section, and a `## Manual test steps` section when the coverage list has rows that are not tested locally
 
 ---
 

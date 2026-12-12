@@ -58,7 +58,8 @@ Once installed, drive the plugin in natural language — the relevant skill trig
 - *"Report a bug"* — file a structured issue
 
 **Local work**
-- *"Build this …"* / *"implement this"* — end-to-end local plan → build → verify → commit
+- *"Spec this …"* — explore the code, interview you, sign off the example tables, and write the full spec; to a GitHub issue, with its fields, when you ask
+- *"Build this …"* / *"implement this"* — the manual route: spec first if needed, then stubs, failing tests, code, 2 independent reviews and local commits. The agent route is *"start story 42"* above
 - *"Review my changes"* / *"is this feature ready?"* — review of a diff or branch with no PR, with a React Native / Expo checklist when it applies
 - *"Rewrite this in my tone"* — tone-matched correspondence
 - *"Write up a support request"* — incident/troubleshooting documentation

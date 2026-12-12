@@ -11,6 +11,7 @@ Read the code as it is on the change under review. When that ref is not checked 
 - **Its connections.** Read the files it imports and the files that import it. For every changed or removed export, find and read each call site, including implicit ones: reflection, serialisation, config and stored data. Note which consumers sit inside the change and which sit outside it.
 - **The related parts of the system.** Find the other code that handles the same data or concept: what else writes the same table, calls the same API, handles the same event or validates the same field. A change that is correct alone can still disagree with them.
 - **The tests** for the changed modules.
+- **The spec and the plan,** when the caller gives a work folder from the `spec` skill: `spec.md`, whose signed-off rows are the contract, and `plan.md`, which names the example each unit must follow.
 - **The baseline for style and structure.** Read the standards the repository enforces and states, and the closest existing example of each new or heavily changed file or unit, as `_shared/codebase-patterns.md` says.
 - **The project's documentation, as needed.** When the change touches a concept, a rule or an integration that the repository documents, read that page: `docs/`, architecture decision records, or a wiki page that `CLAUDE.md` or the README links to. Do not read documentation the change does not touch.
 

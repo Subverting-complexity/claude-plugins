@@ -91,6 +91,7 @@ jobs:
         # Raised in 21.5.0: the ui-ux skill joins the visible skills, so a person can ask for a simpler screen in plain words.
         # Raised in 21.7.0: the spec-driven skill joins the visible skills, so a person can ask for spec-driven or test-first work in plain words.
         # Raised in 21.8.0: the build-spec skill joins the visible skills, so a person can ask for a build spec in plain words.
+        # 22.0.0: build-spec leaves and the spec skill joins, and the build and spec descriptions are shorter, so the load falls to 1825 and the budget stays.
         run: bash count-tokens.sh --every-chat --budget 1840
 
       - name: Prove the load counter assigns tiers as documented
@@ -140,7 +141,13 @@ jobs:
         # Raised in 19.6.0: build has an independent review phase, whose reference file every run reads.
         # Raised in 20.2.0: build runs related tests while it works and the full gate once at the end, judges the acceptance criteria, names the existing example each new unit follows, and follows the longer coding method.
         # Raised in 20.8.0: the gate phase runs the project's quality gate command as written, with no full suite beside it, so a gate scoped to the change is not doubled.
-        run: bash count-tokens.sh synergy/skills/build/SKILL.md --budget 17490
+        # Raised in 22.0.0: build is the manual route from a signed-off spec. Every run writes the spec's examples as failing tests by spec-driven job 2 and rule-examples, and runs 2 independent reviews. The spec skill itself loads only when there is no signed-off spec.
+        run: bash count-tokens.sh synergy/skills/build/SKILL.md --budget 26600
+
+      - name: Check spec every-run load
+        shell: bash
+        # Added in 22.0.0 with the spec skill: the planning reference, the grill interview, spec-driven job 1, the sign-off and the spec document. The GitHub reference and the issue standard load only when the spec goes to GitHub.
+        run: bash count-tokens.sh synergy/skills/spec/SKILL.md --budget 35260
 
       - name: Check setup every-run load
         shell: bash

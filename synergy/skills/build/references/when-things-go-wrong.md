@@ -1,13 +1,10 @@
-# Build — When things go wrong
+# Build: when things go wrong
 
-Read this only if a phase is blocked or fails, or the run hits one of the cases below. **Start clean** and **Exit cleanup** are in `SKILL.md`.
+Read this only when a step is blocked or fails, or when the run meets one of the cases below. **Start clean** and the **Exit cleanup** are in `skills/build/SKILL.md`.
 
-**Blocked**: If any phase cannot proceed (missing dependency, unclear requirement, broken environment), tell the user what's blocking you and what information you need to continue. Then run the **Exit cleanup**: commit any real partial work worth keeping (do **not** `git stash` it — the stash is shared across worktrees, and there is no cross-session resume to pick it back up) or discard disposable noise, so the tree ends clean and the worktree can be reaped.
-
-**Abandoning an approach**: If the current approach is wrong and pushing on would make the codebase worse, stop rather than force it. Restore the working tree to the Start clean baseline — discard only *your* session's changes (`git restore` / `git clean -fd` on files you touched), never the user's pre-existing edits. Then report what was attempted and why it was abandoned, so the next attempt starts from that knowledge instead of repeating it.
-
-**Partial progress**: If only part of the work passes its related tests, commit the passing part as its own atomic commit and leave the failing part out — discard it or note it, but never commit code that fails a test because of the change. In the final report, list exactly what was committed and what remains, with enough detail that a fresh session can finish the job.
-
-**Bug found**: If you discover an unrelated bug during development, note it in the final report. Do not fix it inline unless it is trivial and within the same scope.
-
-**Task too large**: If the plan reveals the task exceeds one session's budget, implement the highest-priority slice, commit it, and report what remains. Do not attempt to complete everything in one session. Run the **Exit cleanup** after committing the slice so the tree ends clean — uncommitted remainder left in the worktree is stranded, not resumed.
+- **Blocked.** If a step cannot continue, such as a missing tool, a broken environment or an answer that only the person can give, tell the person what blocks the run and what you need. Then do the Exit cleanup: commit any real partial work, and discard the noise. Never `git stash` it. Record the last step finished in `state.md`, so a new session can resume.
+- **An approved row cannot be met.** Stop work on that row. Report which row, what it expects and what the code does. Do not change the row or its test. Build the other rows if they do not depend on it.
+- **The approach is wrong.** If the plan turns out to be wrong, and more work would make the code worse, stop. Discard only this run's changes: `git restore -- {path}` for a changed file, and `git clean -fd -- {path}` for a new file. Never touch the files in the list in `state.md`. Report what you tried and why you stopped, so the next attempt starts from that.
+- **Only part of the work passes.** Commit the part whose tests pass, as its own commit. Leave out the part that fails, and say exactly what remains, with enough detail that a new session can finish it.
+- **An unrelated bug.** Report it. Do not fix it in this run, unless it is very small and in the same code.
+- **The run gets too long.** Finish the current step, commit, record the last step in `state.md`, and tell the person to resume in a new session in the same checkout. A split of the work is decided in the interview of the `spec` skill, not here.

@@ -2,7 +2,7 @@
 
 The single standard for stating a rule with worked examples, and for keeping those examples as the contract between the person who decides the behaviour and the person or agent who builds it. A spec writer uses it to add examples, a builder turns the examples into tests before the code, and a reviewer checks that the tests still match the examples. It works in any language and any test framework.
 
-`grill`, `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` use it when they write a rule. `spec-hardening` checks the examples against the code. `_shared/judging-acceptance-criteria.md` counts each row as a criterion. `templates/coding-method.md` turns them into tests, and `_shared/review-checklist.md` checks those tests. `skills/spec-driven/SKILL.md` runs the whole method on its own.
+`spec`, `grill`, `functional-spec`, `user-story`, `writing-github-issues` and `feature-discovery` use it when they write a rule. `build` writes the examples of a signed-off spec as tests before the code. `spec-hardening` checks the examples against the code. `_shared/judging-acceptance-criteria.md` counts each row as a criterion. `templates/coding-method.md` turns them into tests, and `_shared/review-checklist.md` checks those tests. `skills/spec-driven/SKILL.md` runs the whole method on its own.
 
 ## What is a default and what is required
 
@@ -129,12 +129,16 @@ A table shows the cases that nobody decided. While you draft, put `?` in each ce
 
 ## The examples are a contract
 
-A row that a person wrote or agreed, in a spec, a story or an issue, is approved. Only a person changes an approved row.
+A row that a person wrote or agreed, in a spec, a story or an issue, is approved. When a person signs off a table, every row in it is approved, also the rows that were hidden or marked `derived` when the person saw it. Only a person changes an approved row.
 
 - A builder or a reviewer never changes, deletes, skips or loosens an approved row, or the test made from it, to make a test pass.
 - If the code cannot meet an approved row, or the row looks wrong, report it, and leave the row and its test as they are. With no person present, hand the story to a person, because the story contradicts itself.
 - A `derived` or `assumed` row is not approved. The builder can correct it, and says so in the pull request body.
 - A builder can add a row for a case the spec does not cover. Mark it `derived`.
+
+### The sign-off record
+
+The `spec` skill records a sign-off in `state.md` in its work folder, never in the spec. The `spec` skill's sign-off reference holds the format, and `build` and its reviewers read it there.
 
 ## From examples to tests
 
@@ -149,8 +153,9 @@ A row that a person wrote or agreed, in a spec, a story or an issue, is approved
 
 ## Where the examples go
 
+- **Spec from the `spec` skill:** in its Technical section, under `### Examples`, 1 entry for each table: its name, the behaviour section that holds its rule, the rule in 1-2 sentences, and the table. The rule's bullet in the behaviour section points to the table by name. The coverage list follows, under `### Coverage`.
 - **Functional spec:** under the rule's bullet, in the section for that part of the behaviour.
 - **User story:** a `## Examples` section after the Overview.
 - **GitHub story:** a `## Examples` section after `## Changes`, or after `## Business rules` when there is one.
 
-Do not repeat the examples in another section, such as the acceptance criteria or a technical section. The coverage list does not go in the spec: [The coverage list](#the-coverage-list) says where it goes.
+Do not repeat the examples in another section, such as the acceptance criteria or a technical section. Apart from a spec from the `spec` skill, the coverage list does not go in the spec: [The coverage list](#the-coverage-list) says where it goes.

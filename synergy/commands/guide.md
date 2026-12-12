@@ -58,7 +58,11 @@ gh auth status 2>&1 | head -3
 >
 > **Local work (no issue, no pull request):**
 >
-> - "Build this" or `/synergy:build` → Plan, build, run the quality gate and commit on your machine. Then a review agent in a fresh context reviews the commits and commits its fixes on the same branch. Nothing is pushed or posted anywhere, and no status is set.
+>
+> **Two routes to build:** the agent route is `/synergy:execute` above, which takes an issue to a merged pull request on its own. The manual route is `spec` then `build`, where you take part and the run stops at local commits.
+>
+> - "Spec this" or `/synergy:spec` → Explore the code, interview you, get your sign-off on the example tables and the coverage list, then write the full spec. It writes the spec to a GitHub issue only when you ask. In a Synergy project the issue gets the standard story shape and its `Priority`, `Effort`, `Ownership`, area and `Classification`, so `/synergy:execute` can build it.
+> - "Build this" or `/synergy:build` → Build one task or story from a signed-off spec, and run `spec` first when there is none. It adds stubs, writes the examples as failing tests, builds, has 2 fresh review agents fix what they find, and runs the final checks. It stops at local commits: nothing is pushed or posted, and no status is set. A run can resume in a new session.
 > - "Is this ready?" or `/synergy:pr-review` on uncommitted work, a branch or a commit → Review a local change in the chat.
 > - `/synergy:spec-hardening` → Test a spec against the codebase before it is built and report its gaps, conflicts and missing cases, in the chat only.
 > - `/synergy:verify-feature` → Write the report a person reads before merging, in the chat only.
@@ -67,7 +71,6 @@ gh auth status 2>&1 | head -3
 > - "Mock up this screen" or `/synergy:mockup` → Build a clickable mock-up of new or changed screens from a story, spec or idea, in the look of the existing product, as a standalone HTML file you can send to users.
 > - "Simplify this screen" or `/synergy:ui-ux` → Design or review a screen or a flow by the UI and UX rules. `/synergy:mockup`, and any build or review that changes a screen, use them without being asked.
 > - "Write the functional spec" or `/synergy:functional-spec` → Write a functional spec: the problem, the goal, then the behaviour as short, testable rules, with no technical design.
-> - "Write a build spec" or `/synergy:build-spec` → Write a functional spec, then a short Technical section with the decisions and constraints a developer needs.
 > - "Make this spec-driven" or `/synergy:spec-driven` → Give the rules in a spec, story or issue worked examples, then write them as failing tests before the code, in any language. The spec skills add examples, and every build and review uses them, without being asked.
 > - "Use Jev" or `/synergy:jev` → Use Jev, the TypeSafe decision model, for quick sort, score and yes/no judgments. Optional: it needs a `TYPESAFE_API_KEY`, and no workflow needs it.
 >

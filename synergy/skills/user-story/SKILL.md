@@ -10,7 +10,7 @@ Read `_shared/wording-standard.md` and `_shared/banned-patterns.md` before writi
 
 **If the story is going into a GitHub issue, the issue standard wins.** The format below is built for pasting into a project management tool. When the destination is a GitHub issue, write it to the `writing-github-issues` standard instead (story shape in `references/story-template.md`): a `## Summary` that stands on its own, then only the sections that carry information. If you are also creating that issue, file it through `wf issue-apply` as `writing-github-issues` says, never `gh issue create`, so its `Priority`, `Effort`, `Ownership` and `Stage` are set. Ask which one you are producing if it is not clear from the request.
 
-If the person wants a functional spec with a Technical section instead of an Overview, use the `build-spec` skill.
+If the person wants a full spec to build from, with a plan, example tables they sign off and a coverage list, use the `spec` skill.
 
 Whichever destination it has, the story is a tracker body, so `_shared/body-standard.md` applies: standard section names, plain sentences, exact identifiers, and **each paragraph on one unwrapped line**. Never break prose at 72, 80 or any other column.
 

@@ -8,6 +8,8 @@ This protocol keeps the tree clean at both ends of a session. It has two halves:
 
 Unlike a freshly provisioned worktree, a local session can run directly in the user's working directory. So a dirty tree at **start** is not automatically "leaked junk" — it may be **the user's in-progress work**. Never discard pre-existing changes you did not make. Record them, leave them alone, and only reconcile what *this session* produced.
 
+`build` keeps its state in `.claude/work/{slug}/`, which git ignores, so a new session can resume a build in the same checkout. That folder never makes the tree dirty, and it is lost when the harness reaps the worktree, so the committed work is still the only thing that survives a reaped worktree.
+
 ## The model
 
 > Note what was already dirty at start → everything dirty at the end that is **not** in that set was produced by this session → commit it (feature

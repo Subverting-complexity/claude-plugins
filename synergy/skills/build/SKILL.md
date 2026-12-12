@@ -1,23 +1,23 @@
 ---
 name: build
-description: 'Build a task or story locally, no issue or PR: plan, code, quality gate, commit, then a fresh agent reviews and commits fixes. Trigger on "build this" or "implement this" outside GitHub story work.'
+description: 'Build a task or story locally from a signed-off spec: spec first, failing tests, code, 2 fresh reviews. Local commits only. Trigger on "build this" or "implement this".'
 depends-on:
-  - code-architect
-  - feature-discovery
+  - spec
+  - spec-driven
 arguments:
   - name: mode
     description: 'Execution mode: build (default), audit (codebase audit, no code changes)'
 ---
 
-# Build Task
+# Build
 
-End-to-end local task execution workflow. Takes a task description or a story, plans the implementation, builds it, runs tests, and commits. Then a review agent in a fresh context reviews the commits, fixes what is wrong, and commits the fixes on the same branch.
+Build one story or task, from a signed-off spec to tested, reviewed code in local commits. This is the manual route: the person takes part in the spec, its interview and its sign-off, and the run ends at commits on a local branch. Nothing is pushed, no pull request is opened, and nothing is merged.
 
-Everything here happens on your machine. There is no issue to claim, no status to set, no pull request to open, and nothing to merge — the run finishes at commits on your branch. Story work that should end in a reviewed and merged pull request is `/synergy:execute` instead, which is a different command doing a different job.
+The agent route is `/synergy:execute`. It takes a GitHub issue through to a reviewed, merged pull request with no person in the loop. Use it for story work in a Synergy project when the person does not want to take part.
 
 ## Output standard
 
-Everything a person reads — plans, questions, findings, summaries, and anything posted or committed — follows `skills/_shared/wording-standard.md` for how it reads, `skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, blocked or assumed, every work item named as well as numbered, no investigation history), and `skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
+Everything a person reads, such as questions, findings and the report, follows `skills/_shared/wording-standard.md` for how it reads, `skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, failing or assumed, every work item named as well as numbered, no investigation history), and `skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
 
 ## Project context (auto-loaded)
 
@@ -36,10 +36,9 @@ else
   echo "No CLAUDE.md found"
 fi
 
-# Ecosystem tools onboarding nudge (informational — never blocks). A local run
-# has no workflow preflight, so this is its equivalent. Speak up only inside a real project
-# (a git repo) that has neither opted in (.claude/ecosystem.md) nor out
-# (.claude/ecosystem-declined). Declining once writes the marker, silencing it.
+# Ecosystem tools onboarding nudge (informational — never blocks). Speak up only
+# inside a real project (a git repo) that has neither opted in (.claude/ecosystem.md)
+# nor out (.claude/ecosystem-declined). Declining once writes the marker.
 if [ -e .git ] && [ ! -f .claude/ecosystem.md ] && [ ! -f .claude/ecosystem-declined ]; then
   echo "ECOSYSTEM_TIP: companion tools (Graphify/RTK/etc.) not set up — optional"
 fi
@@ -47,147 +46,149 @@ fi
 
 If the block above printed an `ECOSYSTEM_TIP` line, follow `references/ecosystem-tip.md`; it is informational and never blocks the run. If it printed none, say nothing about ecosystem tools.
 
-## Session budget
-
-Each session should stay under ~100k tokens. This means one task per session, scoped to what can be completed within that budget.
-
-**Practical guidelines:**
-
-- **Commit early and often.** Make atomic commits as you complete each logical unit of work. If the session ends unexpectedly, committed work is recoverable.
-- **Scope to one session.** If Phase 2 (Plan) reveals the task is too large for a single session, implement the highest-priority slice, commit it, and note the remaining work for a follow-up session.
-- **Wrap up, don't run out.** If you sense you are deep into a session, get to a committable state. A partial implementation with clear notes about what remains is better than an abandoned session with no artifact.
-- **One task, one session.** Do not start a second task after finishing the first. End the session so the next one starts fresh.
-
 ## Mode selection
 
-Default mode is `build`. Override with `$ARGUMENTS.mode`:
+The default mode is `build`. Only when `$ARGUMENTS.mode` is `audit`, follow `references/audit-mode.md` instead of the steps below, then do the **Exit cleanup**.
 
-- **build** -- Take a task and implement it
-- **audit** -- Audit the codebase, report findings, no code changes
+## Files that you read and follow
 
-If mode is `audit`, follow `references/audit-mode.md` instead of the phases below, then run the **Exit cleanup**.
+| Step | Read and follow |
+|---|---|
+| 1 | `skills/spec/SKILL.md`, when there is no signed-off spec or no final plan |
+| 3-5 | `skills/spec-driven/SKILL.md`, job 2, and `skills/_shared/rule-examples.md` |
+| 6 | `templates/coding-method.md`, which follows `skills/_shared/codebase-patterns.md` |
+| 7, 8 | `references/independent-review.md` |
+| Any | `references/when-things-go-wrong.md`, when a step is blocked or fails |
 
----
+## Rules for the whole run
 
-## Phase 1 -- Understand
+- **The repository root.** Run every command from the root of the repository. The work folder is relative to that root.
+- **No new questions.** After step 1, ask the person only when an approved row cannot be met, or when the code shows a new question that changes the code.
+- **The work folder** is `.claude/work/{slug}/`, made by the `spec` skill. Git ignores it, so its files never reach a commit. This skill reads `spec.md`, `plan.md`, `questions.md` and the sign-off record in `state.md`. It writes these:
+  - in `state.md`: the files that were already changed at the start, the branch, the start commit, the test command for the tests from the tables, the last step finished as `Build step finished: {N}`, and under **Report notes** each item that the report must give;
+  - `report.md`: the final report.
+- **Save progress.** Update the last step finished in `state.md` at the end of every step.
+- **Local commits only.** Commit on a local branch. Never push.
+- **Commit messages.** Follow the commit convention in `CLAUDE.md` when it states one. Otherwise say what was built and why.
+- **Files never to stage.** `.env` files, credentials, secrets, generated files that git should ignore, and each local settings file that `CLAUDE.md` names.
+- **No paid or live external calls.** Never call a paid data API or a live service with real credentials, also not to test a change. Follow `CLAUDE.md` where it says how to diagnose such a call.
+- **No database changes.** Add a migration when the plan needs one, with the project's own tool. Never apply it to a database.
+- **The contract.** Never change, delete, skip or loosen an approved row or its test to make a test pass. Only the person changes an approved row. See `skills/_shared/rule-examples.md`.
+- **One task in a run.** Do not start a second task after the first. If the run gets too long, finish the current step, commit, record the last step in `state.md`, and tell the person to resume in a new session.
 
-Read the task description or story provided by the user: pasted text, a file, or a story from another tracker. If the user hasn't provided one, ask for it. Do not set a status or post anything to the tracker it came from.
+## Resume
 
-Check if the task has enough guidance to proceed:
+If the person asks to resume, or a `.claude/work/*/state.md` shows a build that is not finished (`Build step finished` below 10), read that `state.md`. Read `spec.md` and `plan.md` again. The work folder is only in the checkout that made it. Switch to the branch in `state.md`. Then continue from the step after the last one finished. If `state.md` shows a spec that is not finished, step 1 resumes it. If more than one run is not finished, ask which one to resume.
 
-- What needs to be built or changed?
-- What does "done" look like?
-- Are the acceptance criteria sufficient?
+## Step 1: The spec
 
-Judge the acceptance criteria by `skills/_shared/judging-acceptance-criteria.md`. Do not take them as complete because the story has them. Use the full set, given and derived, in the plan, the tests and the review. Tell the user which criteria you derived.
+Go to the root of the repository: `git rev-parse --show-toplevel`.
 
-If the task is underspecified, or a criterion would be a guess, ask focused questions to fill the gaps. Use `/synergy:feature-discovery` if the task is complex enough to warrant a full interview.
+If the person names a work folder or a slug, use `.claude/work/{slug}/`.
 
-## Phase 2 -- Plan
+If a signed-off `spec.md` and a final `plan.md` exist in the work folder, continue. If not, read and follow `skills/spec/SKILL.md`, then continue with the work folder that it made. The input can be a task, a story, a spec or an issue number: the `spec` skill reads each of them. Both checks read `state.md`:
 
-Use `/synergy:code-architect` to plan the implementation:
+- `spec.md` is signed off when `state.md` shows `Spec signed off: yes`.
+- `plan.md` is a final pass when `state.md` shows `Spec step finished: 9`, and does not show `Spec mode: quick`. For a quick-mode spec, resume the `spec` skill as its **Resume** section says.
 
-- Pass the task requirements and relevant codebase context.
-- Code-architect should scan the existing codebase and plan changes based on the task description. Do not run an interactive design interview or call feature-discovery.
-- Consume the architecture plan output and proceed to Build.
-- Do not pause for confirmation.
-- If requirements have gaps, make reasonable assumptions and note them in the plan. Only stop if the task is so underspecified that any implementation would be a guess.
-- For each acceptance criterion, the plan names the test that will prove it. A criterion with no test is a gap in the plan.
-- For each new file or unit, the plan names the closest existing example it will follow, found as `skills/_shared/codebase-patterns.md` says. Where the codebase has two patterns for the same concern, the plan says which one it follows.
+Judge the acceptance criteria by `skills/_shared/judging-acceptance-criteria.md`. The `spec` skill did this at its step 4, so read its derived criteria in `questions.md`, and do not ask again.
 
-If the plan reveals the task exceeds one session's budget, tell the user and propose splitting it. Implement the highest-priority slice.
+If the person stops the `spec` skill before its sign-off is complete, stop too. No code has changed yet, so do not do the Exit cleanup.
 
-**Ecosystem tools.** Before reading files blind to plan, check whether `.claude/ecosystem.md` exists. If it does, the project has opted into the codebase-intelligence tools it lists — use them here as the first move, not an afterthought:
+## Step 2: Start
 
-- **Graphify** listed → run `graphify . --update` first (fast, 0 tokens from the committed cache), then prefer `graphify query "..."` / `graphify explain X` over blind file search for any "how does X connect to Y" structure question. It is a planning accelerant, not a mandate — reach for it when a graph view beats opening files, skip it when the answer is obvious.
-- **Fallow** listed (TS/JS) → query it for existing exports and duplication so the plan reuses what is there rather than rebuilding it.
+1. Do **Start clean** in `templates/worktree-hygiene-local.md`: run `git status --porcelain`, and record each file that is already changed in `state.md`. These are the person's changes. Do not touch them, and do not commit them.
+2. If the current branch is the default branch, switch to a local feature branch. Create it if it does not exist, with no upstream: `git switch -c {branch} --no-track`. A branch that tracks the default branch can push straight to it. Record the branch in `state.md`.
+   - In Synergy mode (`state.md` shows `Mode: synergy`), use the **Branch Convention** in `ClaudeProject.md`, with the issue number from `state.md`.
+   - Otherwise, with a GitHub issue in `state.md`: `feature/{issue number}-{slug}`. With no issue: `feature/{slug}`.
+3. Record the start commit in `state.md`: `git rev-parse HEAD`.
+4. In Synergy mode with an issue, `execute`, `bulk-execute` and `orchestrate` can pick the same issue while it is unassigned and in `Backlog`. Ask the person once whether to assign it to them, so no agent takes it: `gh issue edit {number} --repo {owner}/{repo} --add-assignee @me`. If they say no, say in the report that an agent can still pick it.
 
-If `.claude/ecosystem.md` does **not** exist, the project opted out — skip this whole step silently, plan as normal, and never nag about it. If the file lists a tool but the command is not on `PATH`, note that in one line and carry on with normal planning — a missing tool never blocks the run.
+## Step 3: Create stubs
 
-## Phase 3 -- Build
+Run job 2 of `spec-driven`, step 6, before its tests. Create each new class, function or method in the plan's **Stubs** section, with its final name and signature, and no logic.
 
-**Start clean.** Before making any edits, run the **Start clean** check in `templates/worktree-hygiene-local.md`: `git status --porcelain`. If the tree is already dirty, record the baseline and tell the user — a local session may run in their own checkout, so pre-existing changes may be *their* work. Leave those untouched and treat only the files you change from here on as yours. This baseline is what lets the Exit cleanup tell your work apart from what was already there. Also record the commit you start from, `start_sha=$(git rev-parse HEAD)`: Phase 6 reviews `{start_sha}..HEAD`.
+## Step 4: Write the tests
 
-Implement the Phase 2 plan by `templates/coding-method.md`:
+Run job 2 of `spec-driven`, steps 1, 3, 4 and 5. Its step 2 is done: the coverage list is signed off. Write each approved table as tests, at the level and in the place that the plan's **Test plan** section names. Record the command that runs these tests in `state.md`.
 
-- Do not pause for user confirmation. The task description and architecture plan from Phase 2 serve as the approved specification.
-- Write code and tests together. Do not defer tests to a later phase.
-- Follow build principles from `CLAUDE.md` if it exists.
+On a resume, check first whether the tests for these rows are already committed. Write only the ones that are missing.
 
-## Phase 4 -- Verify with the related tests
+## Step 5: Run the tests before the build
 
-Do not run the full test suite or the quality gate here. The gate runs once, in Phase 7. Run only the tests related to the change, so each run is fast:
+Run job 2 of `spec-driven`, step 7. Each `(new)` row must fail at the rule, not at compile or import. For each problem, do this:
 
-- the tests the plan named for each acceptance criterion;
-- the tests for the changed modules, and the tests that import them.
+- **A `(new)` row passes against a stub:** the test does not check the rule. Fix the test.
+- **A `(new)` row fails for the wrong reason,** such as a compile error, an import error or a missing method: fix the setup or the stub, not the row.
+- **A row with no `(new)` mark fails:** the spec is wrong about today's behaviour, or the code has a bug. Do not change the row. Add it to the report notes, and continue with the other rows. If the build depends on that row, stop and ask the person.
+- **A `(new)` row passes with no stub in its path:** the behaviour may already exist. Add it to the report notes, and continue.
 
-Run them with the test runner's own filter, such as a file or folder path for `pytest` or `jest`, `dotnet test --filter`, or `cargo test <name>`. If the project cannot run a subset, run the smallest unit it can, such as one test project or one package.
+Commit the stubs and the tests, with a message such as `test: add tests for {slug}`.
 
-If a related test fails:
+## Step 6: Build
 
-1. Read the failure, and decide which of these 3 it is:
-   - **Caused by the change.** The failure is in, or reaches, code this run changed. Fix it.
-   - **Already failing.** The failure is in code this run did not touch, and has nothing to do with the change. Do not fix it inside this task. Record it for the report.
-   - **A local problem.** The test needs something this machine does not have: a service, a database, a credential, an environment variable, network access, a port or a tool version. Do not fix it and do not change the test. Record it for the report.
-2. After a fix, re-run only the tests that failed, then the related tests. Repeat up to 3 times.
-3. If a test caused by the change still fails after 3 attempts, work through **When something fails** in `templates/coding-method.md` before trying again.
+Write the code by `plan.md` and `templates/coding-method.md` until every test from the tables passes. Follow the closest existing example that the plan names for each unit.
 
-If you cannot tell which of the 3 it is, record it as unclear. Do not run the full suite to find out.
+Run only the tests from the tables and the tests related to the change while you work, with the test runner's own filter. Commit in small steps. Each commit leaves the code in a working state. Stage only the files that you changed, by name.
 
-The related tests count only if they still test the same thing. Before you commit, read `git diff {start_sha} --` on the test files. If a test was deleted, skipped or had its assertion loosened to make it pass, undo that and fix the code instead. A test may change only where the task changes the behaviour it checks; say so in the commit message. Then check that each acceptance criterion has the test the plan named.
+## Step 7: Review 1
 
-## Phase 5 -- Commit
+Follow `references/independent-review.md`, round 1.
 
-1. Stage only relevant files. Never stage `.env`, credentials, or generated files that should be gitignored.
-2. Write a clear commit message: what was built and why.
-3. If you need multiple logical commits, prefer atomic commits that each leave the codebase in a working state.
+## Step 8: Review 2
 
-Do not push or create PRs. This is a local workflow. The user decides what happens next.
+Follow `references/independent-review.md`, round 2. Round 2 always runs, also when round 1 found nothing.
 
-## Phase 6 -- Independent review
+## Step 9: Final checks
 
-Read `references/independent-review.md` and follow it. One review agent reads the commits from this run in a fresh context, fixes the Blocking findings and Quick fixes, and commits the fixes on this branch. A second agent reviews those fixes only when they were substantial. Nothing is pushed or posted.
+Do these once, after both reviews:
 
-## Phase 7 -- Run the quality gate once, at the end
+1. **The quality gate.** In Synergy mode, run the command under **Quality Gate** in `ClaudeProject.md`, as written. In generic mode, run the check command that `CLAUDE.md` names, when it names one.
+2. **When no gate is named,** check the changed code:
+   - Find the files that changed in `{start commit}..HEAD`.
+   - Compile or type-check each project that holds a changed file, and each project that references it, because a changed signature can break it.
+   - Run each check that `CLAUDE.md` names for the kind of file that changed, such as a code generator or a check for duplicate routes.
+   - Run the project's linter on the changed files, when it can run on single files.
+3. **Run all the tests from the tables** once more.
 
-Run the project's quality gate command once, after the review and its fixes are committed. Run it as written, with no full suite beside it. Do not run it earlier, and do not run it a second time.
+When no gate is named, this step does not run the full test suite, by design.
 
-If none is configured and a remote CI run checks everything, run the linter, type check and tests for the changed areas only. Otherwise run the full test suite (e.g. `npm test`, `pytest`, `dotnet test`, `cargo test`).
+Sort each failure:
 
-Sort each failure as Phase 4 does. Fix a failure caused by the change, re-run only the tests that failed, and commit the fix. Do not fix the others: record each one for the report as already failing, a local problem, or unclear.
+- **Caused by the change:** fix it, run the failed tests again, and commit the fix.
+- **Already failing:** the failure is in code that this run did not change. Do not fix it. Add it to the report notes.
+- **A local problem:** the test needs something this machine does not have, such as Docker, a database, a service, a credential or a setting. Do not fix it, and do not change the test. Add it to the report notes.
 
-Then run the **Exit cleanup** below so the tree ends clean.
+If you cannot tell which of the 3 it is, record it as unclear.
 
-## Phase 8 -- Report
+## Step 10: Clean up, then report
 
-Write this to `skills/user-facing-communication/SKILL.md`. Open with what was built and the current state, and be exact about that state: this run ends at **commits on your branch**, reviewed and fixed. Nothing is pushed, no pull request exists, and nothing is merged unless you say otherwise. Say so plainly, because a report that only says "done" reads as shipped.
+1. Do the **Exit cleanup** below first, because it can make a commit.
+2. Write the report, save it as `.claude/work/{slug}/report.md`, and give it as your reply.
+3. Write `Build step finished: 10` in `state.md`.
 
-Then include only the parts that carry information:
+Start the report with what was built and its exact state: "Local commits on branch `{branch}`, reviewed twice. Nothing is pushed." Then give only the parts that carry information:
 
 - What was built, in plain language.
-- The review verdict, what the reviewer fixed, and each finding still open.
-- Each test that still fails, by name, with its class: already failing, a local problem with what the machine lacks, or unclear. If none fail, say the gate passed, and say whether it checked the whole project or only the changed areas.
-- Anything outstanding: work left undone, a known limitation, or something the user has to do next.
-- Any meaningful assumption you had to make, or anything you could not verify.
+- The results of the 2 reviews: what each one fixed, and each finding that is still open, with its `file:line` and why it is open.
+- The questions from the reviews, each as a plain question to the person.
+- Each compile error and each test that still fails, with its class: already failing, a local problem and what the machine lacks, or unclear. If none fail, say which checks passed.
+- Each row from step 5 that failed or passed when it should not.
+- Each row that is not tested locally. Only when there is one, write its numbered manual test steps by `skills/acceptance-criteria/SKILL.md`.
+- Each `derived` row that you added, and any assumption that you made.
+- Work that remains, such as the stories under **Other stories** in `questions.md`.
+- The next step, in 1 line: write a pull request description with `/synergy:pr-body`, which reads this work folder, and open the pull request by `skills/pr-body/references/open-pr.md` when the person asks.
 
-Name the files you changed only when the user needs them. Leave out the test names, the commands you ran, and the problems you hit and then fixed.
+Leave out the commands that you ran and the problems that you found and fixed.
 
-## Exit cleanup -- reconcile the working tree to clean
+## Exit cleanup
 
-Run this as the **final** step on **every** exit path — success, blocked, task-too-large, audit, or error — and always **after** any commit. It is idempotent; run it without reasoning about which earlier phase may have left the tree dirty.
+Do this at the end of every run that reached step 2: success, blocked, too large, audit or error. Run it after any commit.
 
-A worktree is auto-removed by the harness **only when it is clean** (`docs/worktree-config.md`). A leftover uncommitted change — even a stray formatter reflow — pins the worktree open forever and strands the work (there is no cross-session resume). Run the **End clean** procedure in `templates/worktree-hygiene-local.md`: `git status --porcelain` must end empty (or show only the pre-existing baseline you recorded at Start clean, which is the user's and must be left untouched).
+Do **End clean** in `templates/worktree-hygiene-local.md`. `git status --porcelain` must end empty, or show only the files that `state.md` lists as changed at the start. For each other changed file:
 
-Because Start clean recorded what was already dirty, anything dirty here that is **not** in that baseline was produced by this session — so:
+- commit it, if it is part of the work;
+- commit formatting changes to files outside the work as a separate `chore:` commit;
+- discard it, if it is noise from this run: `git restore -- {path}`, or `git clean -fd -- {path}` for a new file.
 
-- **Commit** a forgotten task file into the work.
-- **Commit incidental formatting** on files outside the task as a **separate `chore:` commit** — do not fold it into the task's diff.
-- **Discard** this run's noise by path: `git restore -- <path>` if tracked, else `git clean -fd -- <path>`.
-
-**Never `git stash`** — the stash is shared across every worktree on the clone, and stashing would also bury the user's pre-existing changes. Leaving the tree dirty (beyond the recorded baseline) is never an option.
-
----
-
-## When things go wrong
-
-If a phase is blocked or fails, the approach has to be abandoned, only part of the work passes the gate, an unrelated bug turns up, or the task proves too large, follow `references/when-things-go-wrong.md`.
+Never use `git stash`. Never touch the files that `state.md` lists. Then update the last step finished in `state.md`.
