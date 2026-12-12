@@ -79,7 +79,7 @@ An issue is written with its fields in the same call, by `wf issue-apply`. Never
 - **`kind`:** `story` for new or changed behaviour, `bug` when the spec fixes behaviour that is wrong now.
 - **On an update,** leave out `area` and each field below that the issue already has, so you do not overwrite a value that a person set. Leave out `kind` too when the issue already has a type: with no `field-type`, `wf issue-apply` writes the kind's default `Classification` over the one the issue has. Add a field only when the person changes it at the confirmation, or when `wf issue-apply` exits 22 because the issue has no value for it.
 - **`field-priority`:** `Urgent`, `High`, `Medium` or `Low`. Suggest a value with the `priority` check of `skills/jev/SKILL.md` when the key is set, else judge it. The person confirms it in **4. Show the change**.
-- **`field-effort`:** from the plan's **Size**: `Low`, `Medium` or `High`.
+- **`field-effort`:** from the plan's **Size**: `Low`, `Medium` or `High`. A quick-mode spec has no plan: judge it by the same scale in `references/plan-change.md`, and the person confirms it.
 - **`field-ownership`:** `Code agent`. Use `Human` only for a spec that a person must finish, with the `[Manual] ` title prefix and a `## Manual step` section, by `skills/writing-github-issues/SKILL.md`.
 - **`field-type`:** the kind-of-change value and each area the work touches, by **Classification** in `skills/writing-github-issues/SKILL.md`, for example `["Enhancement", "Back end"]`.
 - **`parent`:** only when the person names a feature, by its issue number. A story needs no parent.
