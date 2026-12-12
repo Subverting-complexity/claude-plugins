@@ -63,7 +63,7 @@ The default mode is `build`. Only when `$ARGUMENTS.mode` is `audit`, follow `ref
 ## Rules for the whole run
 
 - **The repository root.** Run every command from the root of the repository. The work folder is relative to that root.
-- **No new questions.** After step 1, ask the person only when an approved row cannot be met, or when the code shows a new question that changes the code.
+- **No new questions.** After step 1, ask the person only the assignee question at step 2, when an approved row cannot be met, or when the code shows a new question that changes the code.
 - **The work folder** is `.claude/work/{slug}/`, made by the `spec` skill. Git ignores it, so its files never reach a commit. This skill reads `spec.md`, `plan.md`, `questions.md` and the sign-off record in `state.md`. It writes these:
   - in `state.md`: the files that were already changed at the start, the branch, the start commit, the test command for the tests from the tables, the last step finished as `Build step finished: {N}`, and under **Report notes** each item that the report must give;
   - `report.md`: the final report.
@@ -99,8 +99,8 @@ If the person stops the `spec` skill before its sign-off is complete, stop too. 
 
 1. Do **Start clean** in `templates/worktree-hygiene-local.md`: run `git status --porcelain`, and record each file that is already changed in `state.md`. These are the person's changes. Do not touch them, and do not commit them.
 2. If the current branch is the default branch, switch to a local feature branch. Create it if it does not exist, with no upstream: `git switch -c {branch} --no-track`. A branch that tracks the default branch can push straight to it. Record the branch in `state.md`.
-   - In Synergy mode (`state.md` shows `Mode: synergy`), use the **Branch Convention** in `ClaudeProject.md`, with the issue number from `state.md`.
-   - Otherwise, with a GitHub issue in `state.md`: `feature/{issue number}-{slug}`. With no issue: `feature/{slug}`.
+   - In Synergy mode (`state.md` shows `Mode: synergy`) with a GitHub issue in `state.md`, use the **Branch Convention** in `ClaudeProject.md`, with that issue number.
+   - Otherwise, with a GitHub issue in `state.md`: `feature/{issue number}-{slug}`. With no issue, in either mode: `feature/{slug}`.
 3. Record the start commit in `state.md`: `git rev-parse HEAD`.
 4. In Synergy mode with an issue, `execute`, `bulk-execute` and `orchestrate` can pick the same issue while it is unassigned and in `Backlog`. Ask the person once whether to assign it to them, so no agent takes it: `gh issue edit {number} --repo {owner}/{repo} --add-assignee @me`. If they say no, say in the report that an agent can still pick it.
 

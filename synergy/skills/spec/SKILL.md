@@ -61,11 +61,11 @@ Run steps 1-9. At step 9, show the spec, but leave out the offer. Then go back t
 
 ## Quick mode
 
-When the person wants only the document now, such as "write a build spec" with no build, run a shorter flow: steps 1, 2 and 4, then step 9. Read the related code yourself in place of the planning agent. Agree each table in the interview, and leave out the sign-off and the final plan. Write `Spec mode: quick` in `state.md`. The spec is not signed off, so `build` runs steps 3 and 5-8 on it before it builds.
+When the person wants only the document now, such as "write a build spec" with no build, run a shorter flow: steps 1, 2 and 4, then step 9. Read the related code yourself in place of the planning agent. Agree each table in the interview, and leave out the sign-off and the final plan. Write `Spec mode: quick` in `state.md`. At step 9, use the table names agreed in the interview, because `state.md` has no `Signed-off tables` line yet. The spec is not signed off, so `build` runs steps 3 and 5-8 on it before it builds.
 
 ## Resume
 
-If the person asks to resume, or a `.claude/work/*/state.md` shows a spec that is not finished (`Spec step finished` below 9), read that `state.md`. Read `spec.md`, `plan.md` and `questions.md` again. Then continue from the step after the last one finished. When `build` resumes a quick-mode spec, run step 3, skip the interview unless the plan raises a new important gap, then run steps 5-9. If more than one run is not finished, ask which one to resume.
+If the person asks to resume, or a `.claude/work/*/state.md` shows a spec that is not finished (`Spec step finished` below 9), read that `state.md`. Read `spec.md`, `plan.md` and `questions.md` again. Then continue from the step after the last one finished. When `build` resumes a quick-mode spec that finished step 9, run step 3, skip the interview unless the plan raises a new important gap, then run steps 5-9. When step 9 is finished again, remove the `Spec mode: quick` line from `state.md`, so `build` sees a final plan. If more than one run is not finished, ask which one to resume.
 
 ## Step 1: Start
 

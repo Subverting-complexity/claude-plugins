@@ -1,6 +1,6 @@
 # Build: when things go wrong
 
-Read this only when a step is blocked or fails, or when the run meets one of the cases below. **Start clean** and the **Exit cleanup** are in `skills/build/SKILL.md`.
+Read this only when a step is blocked or fails, or when the run meets one of the cases below. **Start clean** is in `templates/worktree-hygiene-local.md`, and the **Exit cleanup** is in `skills/build/SKILL.md`.
 
 - **Blocked.** If a step cannot continue, such as a missing tool, a broken environment or an answer that only the person can give, tell the person what blocks the run and what you need. Then do the Exit cleanup: commit any real partial work, and discard the noise. Never `git stash` it. Record the last step finished in `state.md`, so a new session can resume.
 - **An approved row cannot be met.** Stop work on that row. Report which row, what it expects and what the code does. Do not change the row or its test. Build the other rows if they do not depend on it.
