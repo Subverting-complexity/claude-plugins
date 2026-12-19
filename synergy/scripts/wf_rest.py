@@ -10,9 +10,9 @@ in the shape the GraphQL query returns them, so everything after the read --
 the pool rules, the claim walk, the facts a pick reports -- runs unchanged, and
 the same pool gives the same pick either way.
 
-Pull requests have their own fallback in `wf_rest_pr.py`, and settling the
-issues a merge closes has its own in `wf_rest_settle.py`. `scripts/README.md`
-has the module map.
+Pull requests have their own fallback in `wf_rest_pr.py`, settling the
+issues a merge closes has its own in `wf_rest_settle.py`, and `issue-apply`
+has its own in `wf_rest_issue.py`. `scripts/README.md` has the module map.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -169,14 +169,15 @@ def _pages(path, max_pages=REST_MAX_PAGES):
                                          REST_PAGE * max_pages))
 
 
-def rest_blocked_by(cfg, number, total=None):
-    """One issue's blocked-by edges as a GraphQL connection.
+def rest_blocked_by(cfg, number, total=None, repo=None):
+    """One issue's blocked-by edges as a GraphQL connection, in `repo` when
+    given and the configured repository otherwise.
 
     A failed read keeps `totalCount` and no nodes, which every caller already
     reads as "not every edge was seen", so a failure never reads as unblocked.
     """
     ok, items, _err = gh_rest('repos/%s/issues/%d/dependencies/blocked_by?per_page=%d'
-                              % (_repo(cfg), int(number), REST_PAGE))
+                              % (repo or _repo(cfg), int(number), REST_PAGE))
     if not ok or not isinstance(items, list):
         return {'totalCount': max(1, total or 1), 'nodes': []}
     nodes = edge_nodes(items)
@@ -353,12 +354,13 @@ def _org_field_ids(cfg):
 def rest_field_id(cfg, name, numbers=()):
     """The REST id of the org field `name`, or None.
 
-    Tried in order, cheapest first, and the org endpoint is not the only
-    source, because a session that blocks GraphQL may refuse it too: the
-    values this run's reads already returned, the ids a past run kept in the
-    capability cache, the values on the issues being written, the org's
-    field list, and the values on the repository's recently updated issues.
-    The first answer is kept in the cache.
+    Tried in order, cheapest first: the values this run's reads already
+    returned, the ids a past run kept in the capability cache, the values on
+    the issues being written, the values on the repository's recently updated
+    issues, and last the org's field list. The org list comes last because a
+    cloud session refuses every `orgs/...` address, so it is asked only for a
+    field no issue carries a value for yet, such as a release notes text
+    field. The first answer is kept in the cache.
     """
     if name in _field_ids:
         return _field_ids[name]
@@ -375,12 +377,12 @@ def rest_field_id(cfg, name, numbers=()):
         if name in _field_ids:
             break
     if name not in _field_ids:
-        _field_ids.update(_org_field_ids(cfg))
-    if name not in _field_ids:
         ok, recent, _err = gh_rest('repos/%s/issues?state=all&sort=updated'
                                    '&direction=desc&per_page=%d' % (repo, FIELD_ID_SCAN))
         for raw in recent if ok and isinstance(recent, list) else ():
             remember_field_ids(raw.get('issue_field_values'))
+    if name not in _field_ids:
+        _field_ids.update(_org_field_ids(cfg))
     if name not in _field_ids:
         return None
     try:

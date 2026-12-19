@@ -6,6 +6,13 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 22.1.0
+
+- `wf issue-apply` files and updates issues in a session that blocks GraphQL and every `orgs/...` address, such as a Claude Code cloud session. It reads the issue types, field ids and option names from the repository's own issues, and creates the issue and sets its type, Priority, Effort, Ownership, Classification, parent, labels, blocked-by edges and Stage through repository REST addresses. Before 22.1.0 it stopped at the org capability lookup and filed nothing.
+- A required field (Priority, Effort, Ownership or Stage) that no issue in the repository carries a value for is named, and nothing is filed, because its id cannot be found without GraphQL or the org addresses.
+- A capability record cached by an earlier run where GraphQL worked is not used once GraphQL turns out to be blocked: the spec is checked again against what the repository's issues say, because GraphQL ids are not REST ids.
+- The REST field id lookup asks the org's field list last, after the repository's issues, so a field an issue already carries costs no request to an address a cloud session refuses.
+
 ## synergy 22.0.0
 
 Breaking: `build` now asks questions and needs a sign-off before it writes code, and `build-spec` is removed.
