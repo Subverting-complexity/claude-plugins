@@ -106,6 +106,7 @@ import wf_quota  # noqa: E402
 import wf_rest  # noqa: E402
 import wf_rest_pr  # noqa: E402
 import wf_rest_settle  # noqa: E402
+import wf_rest_issue  # noqa: E402
 
 _SHELL_MODULES = (
     wf_io,
@@ -113,6 +114,7 @@ _SHELL_MODULES = (
     wf_rest,
     wf_rest_pr,
     wf_rest_settle,
+    wf_rest_issue,
     wf_issue_io,
     wf_capabilities,
     wf_stage,

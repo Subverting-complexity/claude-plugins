@@ -16,12 +16,19 @@ from wf_config import field_name, label, load_config
 from wf_deps import issue_edges_map
 from wf_io import (
     EXIT_CAPABILITY, EXIT_ENV, EXIT_OK, EXIT_PARTIAL, EXIT_SPEC, EXIT_VERIFY,
-    emit, eprint, gh_json, run,
+    emit, eprint, gh_json, graphql_blocked, run,
 )
 from wf_issue_io import (
     _values_match, add_sub_issue, issue_field_values, issue_mismatches,
     read_issue, resolve_issue_ids, resolve_spec_context, send_create_batch,
     send_link_batch, set_issue_fields, set_issue_type, verify_issue,
+)
+from wf_rest import rest_blocked_by, rest_comment, rest_remove_labels
+from wf_rest_issue import (
+    rest_add_blocked_by, rest_add_sub_issue, rest_capabilities, rest_create,
+    rest_edit_issue, rest_edit_labels, rest_issue_db_ids,
+    rest_read_issue_for_update, rest_remove_blocked_by, rest_spec_context,
+    rest_unresolved_fields, rest_write_fields,
 )
 from wf_stage import NO_STAGE_FIELD, set_stages
 
@@ -141,14 +148,7 @@ def _create_input(cfg, ctx, caps, entry, plan, parent_id, body, dropped=None):
     issues from each having their own house style. `dropped`, when a list is
     passed, collects what was removed so the run can report it.
     """
-    title = wf_core.strip_title_prefix(entry.get('title') or '')
-    labels, type_labels = wf_core.strip_type_labels(entry.get('labels') or [],
-                                                    cfg.get('labels'))
-    if dropped is not None:
-        dropped.extend(type_labels)
-        raw = entry.get('title') or ''
-        if title != raw:
-            dropped.append(raw[:len(raw) - len(title)].strip())
+    title, names = _create_parts(cfg, entry, plan, dropped)
     args = {'repositoryId': ctx['repo_id'], 'title': title}
     if body:
         args['body'] = body
@@ -159,17 +159,50 @@ def _create_input(cfg, ctx, caps, entry, plan, parent_id, body, dropped=None):
     milestone = entry.get('milestone')
     if milestone:
         args['milestoneId'] = ctx['milestones'][milestone]
-    label_ids = {ctx['labels'][label(cfg, l)] for l in labels}
-    # The area label rides in the create, so no issue exists without one.
-    if plan.get('area'):
-        label_ids.add(ctx['labels'][wf_core.area_label(plan['area'])])
-    label_ids = sorted(label_ids)
+    label_ids = sorted({ctx['labels'][n] for n in names})
     if label_ids:
         args['labelIds'] = label_ids
     fields = [f['input'] for f in plan['fields'].values()]
     if fields:
         args['issueFields'] = fields
     return args
+
+
+def _create_parts(cfg, entry, plan, dropped=None):
+    """(title, label names) for a create, with the type label and the title
+    prefix taken out as `_create_input` says, and the area label added."""
+    title = wf_core.strip_title_prefix(entry.get('title') or '')
+    labels, type_labels = wf_core.strip_type_labels(entry.get('labels') or [],
+                                                    cfg.get('labels'))
+    if dropped is not None:
+        dropped.extend(type_labels)
+        raw = entry.get('title') or ''
+        if title != raw:
+            dropped.append(raw[:len(raw) - len(title)].strip())
+    names = {label(cfg, l) for l in labels}
+    # The area label rides in the create, so no issue exists without one.
+    if plan.get('area'):
+        names.add(wf_core.area_label(plan['area']))
+    return title, names
+
+
+def _rest_create_payload(cfg, ctx, entry, plan, body, dropped=None):
+    """The REST create body for one entry: what `_create_input` sends, by
+    name and number rather than node id. Field values and the parent are
+    separate REST writes, made by `rest_create`."""
+    title, names = _create_parts(cfg, entry, plan, dropped)
+    payload = {'title': title}
+    if body:
+        payload['body'] = body
+    if plan['type']:
+        payload['type'] = plan['type']
+    milestone = entry.get('milestone')
+    if milestone:
+        payload['milestone'] = ctx['milestones'][milestone]
+    labels = sorted({ctx['labels'][n] for n in names})
+    if labels:
+        payload['labels'] = labels
+    return payload
 
 
 def _expect_area(plan):
@@ -187,6 +220,7 @@ def create_level(cfg, ctx, caps, plans, resolved, node_ids):
     trip, capped by `wf_core.BATCH_MAX_NODES`.
     """
     results, ready, pending = {}, [], []
+    rest = caps.get('rest')
     for plan in plans:
         entry = plan['entry']
         result = _result(entry, 'create')
@@ -202,8 +236,11 @@ def create_level(cfg, ctx, caps, plans, resolved, node_ids):
         body, _ = entry_body(entry)
         result['sent_body'] = body
         dropped = []
-        ready.append(_create_input(cfg, ctx, caps, entry, plan, parent_id, body,
-                                   dropped))
+        if rest:
+            ready.append(_rest_create_payload(cfg, ctx, entry, plan, body, dropped))
+        else:
+            ready.append(_create_input(cfg, ctx, caps, entry, plan, parent_id,
+                                       body, dropped))
         if dropped:
             # Not an error and not silent: the entry asked for something no
             # longer written anywhere, and the caller should stop asking.
@@ -214,7 +251,10 @@ def create_level(cfg, ctx, caps, plans, resolved, node_ids):
 
     for chunk_start in range(0, len(pending), wf_core.BATCH_MAX_NODES):
         window = slice(chunk_start, chunk_start + wf_core.BATCH_MAX_NODES)
-        outcomes = send_create_batch(ready[window])
+        if rest:
+            outcomes = _rest_create_window(cfg, ctx, ready[window], pending[window])
+        else:
+            outcomes = send_create_batch(ready[window])
         for offset, (plan, result) in enumerate(pending[window]):
             ok, issue, err = outcomes['a%d' % offset]
             if not ok:
@@ -228,6 +268,12 @@ def create_level(cfg, ctx, caps, plans, resolved, node_ids):
             if plan['entry'].get('key'):
                 resolved[plan['entry']['key']] = issue['number']
             plan['entry']['number'] = issue['number']
+            # A REST create is several writes, and one after the create can
+            # fail. The number is recorded above, so a re-run finishes the
+            # issue as an update rather than filing it twice.
+            result['errors'].extend(issue.pop('_errors', None) or [])
+            if result['errors']:
+                continue
             # The create payload carried the full selection, so the issue is
             # verified here without a second round trip.
             result['mismatches'] = issue_mismatches(
@@ -236,6 +282,26 @@ def create_level(cfg, ctx, caps, plans, resolved, node_ids):
                 expect_area=_expect_area(plan))
 
     return [results[id(p['entry'])] for p in plans]
+
+
+def _rest_create_window(cfg, ctx, payloads, pending):
+    """`send_create_batch`'s answer, from one REST create per entry.
+
+    REST has no batch, so each issue is created, given its fields and put
+    under its parent in turn. A write after the create that fails rides on the
+    node as `_errors`, which `create_level` moves onto the entry's result.
+    """
+    outcomes = {}
+    for offset, (payload, (plan, result)) in enumerate(zip(payloads, pending)):
+        fields = [f['input'] for f in plan['fields'].values()]
+        ok, node, errors = rest_create(cfg, ctx, payload, fields,
+                                       result.get('parent_number'))
+        if not ok:
+            outcomes['a%d' % offset] = (False, None, '; '.join(errors))
+            continue
+        node['_errors'] = errors
+        outcomes['a%d' % offset] = (True, node, '')
+    return outcomes
 
 
 def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
@@ -255,7 +321,13 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
         return result
     result['parent_number'] = parent_number
 
-    ok, current, err = read_issue(cfg, entry['number'], repo)
+    # Where GraphQL is blocked, every read and write below goes to the
+    # repository's REST addresses instead, one per property that differs.
+    rest = caps.get('rest')
+    if rest:
+        ok, current, err = rest_read_issue_for_update(cfg, entry['number'], repo)
+    else:
+        ok, current, err = read_issue(cfg, entry['number'], repo)
     if not ok:
         result['errors'].append(err)
         return result
@@ -264,7 +336,12 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
     node_ids[int(entry['number'])] = current['id']
 
     if plan['type'] and (current.get('issueType') or {}).get('name') != plan['type']:
-        ok, _, err = set_issue_type(current['id'], caps['type_map'][plan['type']])
+        if rest:
+            ok, err = rest_edit_issue(cfg, entry['number'], {'type': plan['type']},
+                                      repo)
+        else:
+            ok, _, err = set_issue_type(current['id'],
+                                        caps['type_map'][plan['type']])
         if not ok:
             result['errors'].append('set type failed: %s' % err)
             return result
@@ -274,14 +351,20 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
     stale = [f['input'] for name, f in plan['fields'].items()
              if not _values_match(f['value'], have.get(name))]
     if stale:
-        ok, _, err = set_issue_fields(current['id'], stale)
+        if rest:
+            ok, _, err = rest_write_fields(cfg, entry['number'], stale, repo)
+        else:
+            ok, _, err = set_issue_fields(current['id'], stale)
         if not ok:
             result['errors'].append('set fields failed: %s' % err)
             return result
         result['changed'].append('fields')
 
     if parent_id and (current.get('parent') or {}).get('number') != parent_number:
-        ok, _, err = add_sub_issue(parent_id, current['id'])
+        if rest:
+            ok, err = rest_add_sub_issue(cfg, parent_number, current['id'], repo)
+        else:
+            ok, _, err = add_sub_issue(parent_id, current['id'])
         if not ok:
             result['errors'].append('set parent failed: %s' % err)
             return result
@@ -289,8 +372,14 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
 
     milestone = entry.get('milestone')
     if milestone and (current.get('milestone') or {}).get('title') != milestone:
-        code, _, merr = run(['gh', 'issue', 'edit', str(entry['number']),
-                             '--repo', repo, '--milestone', milestone])
+        if rest:
+            done, merr = rest_edit_issue(
+                cfg, entry['number'], {'milestone': ctx['milestones'][milestone]},
+                repo)
+            code = 0 if done else 1
+        else:
+            code, _, merr = run(['gh', 'issue', 'edit', str(entry['number']),
+                                 '--repo', repo, '--milestone', milestone])
         if code != 0:
             result['errors'].append('milestone update failed: %s' % merr.strip())
             return result
@@ -307,10 +396,15 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
         area_add, area_remove = wf_core.area_label_edit(
             sorted(present), wf_core.area_label(plan['area']))
     if add or area_add or area_remove:
-        code, _, lerr = run(['gh', 'issue', 'edit', str(entry['number']),
-                             '--repo', repo]
-                            + sum((['--add-label', n] for n in add + area_add), [])
-                            + sum((['--remove-label', n] for n in area_remove), []))
+        if rest:
+            done, lerr = rest_edit_labels(cfg, entry['number'], add + area_add,
+                                          area_remove, repo)
+            code = 0 if done else 1
+        else:
+            code, _, lerr = run(['gh', 'issue', 'edit', str(entry['number']),
+                                 '--repo', repo]
+                                + sum((['--add-label', n] for n in add + area_add), [])
+                                + sum((['--remove-label', n] for n in area_remove), []))
         if code != 0:
             result['errors'].append('label update failed: %s' % lerr.strip())
             return result
@@ -331,10 +425,25 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
         result['errors'].append(berr)
         return result
     edit, edited, body_path = [], [], None
-    if title is not None and not wf_core.same_text(title, current.get('title')):
+    if rest:
+        changes = {}
+        if title is not None and not wf_core.same_text(title, current.get('title')):
+            changes['title'] = title
+            edited.append('title')
+        if body is not None and not wf_core.same_text(body, current.get('body')):
+            changes['body'] = body
+            edited.append('body')
+        if changes:
+            done, eerr = rest_edit_issue(cfg, entry['number'], changes, repo)
+            if not done:
+                result['errors'].append('%s update failed: %s'
+                                        % (' and '.join(edited), eerr))
+                return result
+            result['changed'].extend(edited)
+    elif title is not None and not wf_core.same_text(title, current.get('title')):
         edit += ['--title', title]
         edited.append('title')
-    if body is not None and not wf_core.same_text(body, current.get('body')):
+    if not rest and body is not None and not wf_core.same_text(body, current.get('body')):
         fd, body_path = tempfile.mkstemp(suffix='.md')
         with os.fdopen(fd, 'w', encoding='utf-8') as fh:
             fh.write(body)
@@ -354,7 +463,20 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
             return result
         result['changed'].extend(edited)
 
-    if result['changed']:
+    if result['changed'] and rest:
+        ok, after, err = rest_read_issue_for_update(cfg, entry['number'], repo)
+        if not ok:
+            result['mismatches'] = ['#%s: could not read back: %s'
+                                    % (entry['number'], err)]
+        else:
+            result['issue'] = after
+            result['mismatches'] = issue_mismatches(
+                entry['number'], after, plan, expect_type=plan['type'],
+                expect_parent=parent_number,
+                expect_title=title if 'title' in edited else None,
+                expect_body=body if 'body' in edited else None,
+                expect_area=_expect_area(plan))
+    elif result['changed']:
         _, result['mismatches'] = verify_issue(
             cfg, entry['number'], plan, expect_type=plan['type'],
             expect_parent=parent_number, repo=repo,
@@ -364,7 +486,7 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
     return result
 
 
-def link_phase(cfg, plans, results, resolved, node_ids):
+def link_phase(cfg, plans, results, resolved, node_ids, caps=None):
     """Apply every dependency edge and body rewrite, in one batch per chunk.
 
     Last, deliberately: an edge may point at any issue in the tree, including
@@ -383,7 +505,12 @@ def link_phase(cfg, plans, results, resolved, node_ids):
     releases an issue when its blockers *close*, and nothing else could undo an
     edge somebody added by mistake. An entry with no `blocked_by` key says
     nothing about edges, and nothing is added or removed.
+
+    With a REST capability record (`caps['rest']`) each edge is one REST
+    write and the ids are REST database ids, and the issue's edges are read
+    back once its writes are done.
     """
+    rest = (caps or {}).get('rest')
     ops, owners, pending_removals = [], [], []
     for plan, result in zip(plans, results):
         entry = plan['entry']
@@ -431,7 +558,8 @@ def link_phase(cfg, plans, results, resolved, node_ids):
     if pending_removals:
         missing = sorted({b for _result, b in pending_removals
                           if b not in node_ids})
-        node_ids.update(resolve_issue_ids(cfg, missing))
+        node_ids.update(rest_issue_db_ids(cfg, missing) if rest
+                        else resolve_issue_ids(cfg, missing))
         for result, blocker in pending_removals:
             blocking_id = node_ids.get(blocker)
             if not blocking_id:
@@ -444,12 +572,14 @@ def link_phase(cfg, plans, results, resolved, node_ids):
             ops.append(('unblocked-by', {'issue_id': result['issue_id'],
                                          'blocking_id': blocking_id}))
 
-
     for chunk_start in range(0, len(ops), wf_core.BATCH_MAX_NODES):
         window = slice(chunk_start, chunk_start + wf_core.BATCH_MAX_NODES)
         batch = [('b%d' % n, kind, args)
                  for n, (kind, args) in enumerate(ops[window])]
-        outcomes = send_link_batch(batch)
+        if rest:
+            outcomes = _rest_link_window(cfg, batch, owners[window])
+        else:
+            outcomes = send_link_batch(batch)
         for offset, (result, kind, blocker) in enumerate(owners[window]):
             ok, node, err = outcomes['b%d' % offset]
             if not ok:
@@ -479,6 +609,27 @@ def link_phase(cfg, plans, results, resolved, node_ids):
                     '#%s: blocked-by edge to #%s is still there'
                     % (result['number'], blocker))
     return results
+
+
+def _rest_link_window(cfg, batch, owners):
+    """`send_link_batch`'s answer, from one REST write per edge.
+
+    Each issue's edges are read back once, after its last write, and that
+    read is the node every one of its writes answers with, so the check after
+    the link phase sees the edges as GitHub now holds them.
+    """
+    outcomes, touched = {}, {}
+    for (alias, kind, args), (result, _kind, _blocker) in zip(batch, owners):
+        write = rest_remove_blocked_by if kind == 'unblocked-by' else rest_add_blocked_by
+        ok, err = write(cfg, result['number'], args['blocking_id'])
+        outcomes[alias] = (ok, None, err)
+        if ok:
+            touched.setdefault(result['number'], []).append(alias)
+    for number, aliases in touched.items():
+        node = {'blockedBy': rest_blocked_by(cfg, number)}
+        for alias in aliases:
+            outcomes[alias] = (True, node, '')
+    return outcomes
 
 
 def lifecycle_phase(cfg, plans, results):
@@ -556,10 +707,15 @@ def lifecycle_phase(cfg, plans, results):
 
         retired = wf_core.retired_labels_on(names, cfg.get('labels') or {})
         if retired:
-            args = ['gh', 'issue', 'edit', str(number), '--repo', repo]
-            for name in retired:
-                args.extend(['--remove-label', name])
-            code, _, err = run(args)
+            if graphql_blocked():
+                # `gh issue edit` reads the issue through GraphQL first.
+                done, err = rest_remove_labels(cfg, number, retired)
+                code = 0 if done else 1
+            else:
+                args = ['gh', 'issue', 'edit', str(number), '--repo', repo]
+                for name in retired:
+                    args.extend(['--remove-label', name])
+                code, _, err = run(args)
             if code != 0:
                 # Not fatal, and deliberately: the label is cosmetic and the
                 # `Stage` write below is the part that decides anything. Failing
@@ -637,8 +793,12 @@ def lifecycle_phase(cfg, plans, results):
         body = wf_core.unset_optional_comment(plan.get('unset_optional'))
         if not body:
             continue
-        code, _, err = run(['gh', 'issue', 'comment', str(number),
-                            '--repo', repo, '--body', body])
+        if graphql_blocked():
+            done, err = rest_comment(cfg, number, body)
+            code = 0 if done else 1
+        else:
+            code, _, err = run(['gh', 'issue', 'comment', str(number),
+                                '--repo', repo, '--body', body])
         if code == 0:
             result['changed'].append('commented on unset optional field(s)')
         else:
@@ -674,6 +834,29 @@ def resolve_current_milestone(cfg, entries, repo=None):
     return note if not title else 'filed in milestone %s' % title
 
 
+def _rest_capabilities_or_exit(cfg):
+    """The REST capability record, or the run ends naming what is missing.
+
+    A required field no issue in the repository carries a value for has no id
+    this path can find, so it is named and nothing is filed: an issue created
+    without it would be one the picker cannot rank, size or route.
+    """
+    ok, caps, err = rest_capabilities(cfg)
+    if not ok:
+        emit('error', EXIT_ENV, reason=err, org=cfg['org'])
+    missing = rest_unresolved_fields(cfg, caps)
+    if missing:
+        emit('no-capabilities', EXIT_CAPABILITY, org=cfg['org'],
+             unresolved_fields=missing,
+             reason='GraphQL and the org addresses are blocked in this session, '
+                    'so field ids are read from the issues in %s/%s, and none of '
+                    'them carries a value for %s. Set %s on one issue by hand, or '
+                    'run where GraphQL works, and re-run; nothing was written'
+                    % (cfg['org'], cfg['repo'], ', '.join(missing),
+                       'it' if len(missing) == 1 else 'them'))
+    return caps
+
+
 def cmd_issue_apply(args):
     ok, cfg, err = load_config()
     if not ok:
@@ -684,7 +867,11 @@ def cmd_issue_apply(args):
         emit('spec-invalid', EXIT_SPEC, reason=err, spec=args.spec)
 
     ok, caps, err = resolve_org_capabilities(cfg, refresh=args.refresh)
-    if not ok:
+    if not ok and graphql_blocked():
+        # A cloud session refuses GraphQL and the org addresses alike, so the
+        # types and fields are read from the repository's own issues.
+        caps = _rest_capabilities_or_exit(cfg)
+    elif not ok:
         emit('error', EXIT_ENV, reason=err, org=cfg['org'])
     if caps.get('denied'):
         emit('no-capabilities', EXIT_CAPABILITY, org=cfg['org'],
@@ -714,13 +901,44 @@ def cmd_issue_apply(args):
                     'because each waits on another in the group',
              entries=[wf_core.entry_label(e) for e in unplaceable])
 
-    errors, skipped, plans = wf_core.validate_spec(
-        entries, caps['field_map'], caps['type_map'], cfg.get('fields', {}),
-        areas=cfg.get('areas'))
-    if errors:
-        emit('spec-invalid', EXIT_SPEC, spec=args.spec, errors=errors,
-             reason='%d spec %s; nothing was written'
-                    % (len(errors), 'error' if len(errors) == 1 else 'errors'))
+    milestone_note = None
+    while True:
+        errors, skipped, plans = wf_core.validate_spec(
+            entries, caps['field_map'], caps['type_map'], cfg.get('fields', {}),
+            areas=cfg.get('areas'))
+        if errors:
+            emit('spec-invalid', EXIT_SPEC, spec=args.spec, errors=errors,
+                 reason='%d spec %s; nothing was written'
+                        % (len(errors), 'error' if len(errors) == 1 else 'errors'))
+
+        area_label_names = {wf_core.area_label(p['area']) for p in plans
+                            if p.get('area')}
+        label_names = sorted({label(cfg, l) for e in entries
+                              for l in (e.get('labels') or [])} | area_label_names)
+        referenced = set()
+        for entry in entries:
+            candidates = [entry.get('number'), entry.get('parent')]
+            candidates.extend(entry.get('blocked_by') or [])
+            for ref in candidates:
+                if isinstance(ref, int):
+                    referenced.add(ref)
+                elif isinstance(ref, str) and ref.isdigit():
+                    referenced.add(int(ref))
+        # None the second time round: the first pass already replaced
+        # `current` in the entries.
+        milestone_note = resolve_current_milestone(cfg, entries, args.repo) \
+            or milestone_note
+        milestones = [e['milestone'] for e in entries if e.get('milestone')]
+        resolve = rest_spec_context if caps.get('rest') else resolve_spec_context
+        ok, ctx, err = resolve(cfg, label_names, referenced, args.repo, milestones)
+        if not ok and not caps.get('rest') and graphql_blocked():
+            # The capabilities came from the cache, and this was the first
+            # GraphQL request of the run. Its ids and option ids are GraphQL's,
+            # which no REST write takes, so the spec is checked again against
+            # what the repository's issues say.
+            caps = _rest_capabilities_or_exit(cfg)
+            continue
+        break
 
     # One line for the run, not one per issue: an org with fewer fields than the
     # spec names is a normal configuration, and repeating it per issue buries
@@ -729,23 +947,6 @@ def cmd_issue_apply(args):
         eprint('wf: skipped %d field(s) this org does not define: %s'
                % (len(skipped), ', '.join(sorted(skipped))))
 
-    area_label_names = {wf_core.area_label(p['area']) for p in plans
-                        if p.get('area')}
-    label_names = sorted({label(cfg, l) for e in entries
-                          for l in (e.get('labels') or [])} | area_label_names)
-    referenced = set()
-    for entry in entries:
-        candidates = [entry.get('number'), entry.get('parent')]
-        candidates.extend(entry.get('blocked_by') or [])
-        for ref in candidates:
-            if isinstance(ref, int):
-                referenced.add(ref)
-            elif isinstance(ref, str) and ref.isdigit():
-                referenced.add(int(ref))
-    milestone_note = resolve_current_milestone(cfg, entries, args.repo)
-    milestones = [e['milestone'] for e in entries if e.get('milestone')]
-    ok, ctx, err = resolve_spec_context(cfg, label_names, referenced, args.repo,
-                                        milestones)
     if not ok:
         emit('error', EXIT_ENV, reason='could not resolve the repository: %s' % err)
     if ctx['missing_labels']:
@@ -819,7 +1020,7 @@ def cmd_issue_apply(args):
             ordered_plans.append(plan)
             results.append(update_entry(cfg, ctx, caps, plan, resolved, node_ids))
 
-    link_phase(cfg, ordered_plans, results, resolved, node_ids)
+    link_phase(cfg, ordered_plans, results, resolved, node_ids, caps)
     lifecycle_phase(cfg, ordered_plans, results)
 
     wrote_back, wb_err = write_back_numbers(args.spec, raw, entries)
