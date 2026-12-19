@@ -6,6 +6,10 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 22.1.1
+
+- `wf issue-apply --repo owner/name` sets `Stage` in the named repository. Before 22.1.1 the stage step read the blocked-by edges and current stages, removed retired labels, wrote `Stage` and posted the unset-field comment in the repository `ClaudeProject.md` names, so with `--repo` it acted on the issue with the same number in the wrong repository, through GraphQL and through REST alike.
+
 ## synergy 22.1.0
 
 - `wf issue-apply` files and updates issues in a session that blocks GraphQL and every `orgs/...` address, such as a Claude Code cloud session. It reads the issue types, field ids and option names from the repository's own issues, and creates the issue and sets its type, Priority, Effort, Ownership, Classification, parent, labels, blocked-by edges and Stage through repository REST addresses. Before 22.1.0 it stopped at the org capability lookup and filed nothing.

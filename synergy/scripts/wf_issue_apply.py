@@ -632,8 +632,14 @@ def _rest_link_window(cfg, batch, owners, repo=None):
     return outcomes
 
 
-def lifecycle_phase(cfg, plans, results):
+def lifecycle_phase(cfg, plans, results, repo=None):
     """Write every issue the spec touched the `Stage` its own state names.
+
+    `repo` is the `owner/name` the run wrote the issues in, which `--repo` can
+    make a repository other than the one `ClaudeProject.md` names. Every read
+    and write here goes there: the edges, the current stages, the retired
+    labels, the `Stage` write and the comment all address an issue by number,
+    and the same number in the configured repository is a different issue.
 
     The rule is `wf_core.stage_for`, applied after the edges exist because two
     of its five inputs depend on them: an owner who is a person or a browser
@@ -674,6 +680,9 @@ def lifecycle_phase(cfg, plans, results):
     says nothing about ownership, and re-deciding the stage without it would
     read an owned issue as unowned.
     """
+    if repo:
+        owner, name = repo.split('/', 1)
+        cfg = dict(cfg, org=owner, repo=name)
     numbers = [r['number'] for r in results
                if r.get('number') and not r.get('errors')]
     # Every issue this phase decides about, not only the ones whose spec entry
@@ -1022,7 +1031,7 @@ def cmd_issue_apply(args):
 
     link_phase(cfg, ordered_plans, results, resolved, node_ids, caps,
                ctx['repo'])
-    lifecycle_phase(cfg, ordered_plans, results)
+    lifecycle_phase(cfg, ordered_plans, results, ctx['repo'])
 
     wrote_back, wb_err = write_back_numbers(args.spec, raw, entries)
     if wrote_back and wb_failure is not None:
