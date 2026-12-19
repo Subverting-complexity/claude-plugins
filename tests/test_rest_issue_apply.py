@@ -443,8 +443,91 @@ class TestEdgesFollowTheTargetRepository(_Case):
                 wf.cmd_issue_apply(args)
             except SystemExit:
                 pass
-        # The edge write only: the `Stage` step still reads the configured
-        # repository, which is a separate defect on both paths.
         edges = [p for _m, p, _b in hub.writes if 'dependencies/blocked_by' in p]
         self.assertTrue(edges)
         self.assertEqual([p for p in edges if not p.startswith(BASE)], [])
+
+
+class TestTheStageStepFollowsTheTargetRepository(_Case):
+    """`--repo` names where the issues are, so the stage step reads and writes
+    there too: the same number in the configured repository is another issue
+    (#472)."""
+
+    def _apply_elsewhere(self, entries, hub):
+        path = os.path.join(self.dir, 'spec.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump({'issues': entries}, fh)
+        other = dict(_cfg(), repo='elsewhere')
+        args = wf.build_parser().parse_args(['issue-apply', path, '--repo', REPO])
+        out = io.StringIO()
+        code = None
+        with mock.patch.object(wf, 'load_config', lambda: (True, other, '')), \
+                mock.patch.object(wf, 'run', hub.run), \
+                contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(io.StringIO()):
+            try:
+                wf.cmd_issue_apply(args)
+            except SystemExit as exc:
+                code = exc.code
+        return code, json.loads(out.getvalue())
+
+    def test_every_read_and_write_goes_to_the_named_repo(self):
+        issues = _seed()
+        issues[10]['labels'].append({'name': 'needs-refinement'})
+        hub = _BlockedGitHub(issues)
+        create = self._story()
+        create['blocked_by'] = [10]
+        update = {'number': 10, 'fields': {'field-priority': 'Low'}}
+        code, payload = self._apply_elsewhere([create, update], hub)
+        self.assertEqual(code, wf.EXIT_OK, payload)
+
+        rest = [p for p in hub.paths() if not p.startswith('orgs/')]
+        self.assertTrue(rest)
+        self.assertEqual([p for p in rest if not p.startswith(BASE)], [])
+
+        by_number = {r['number']: r for r in payload['applied']}
+        # The new issue waits on #10, read from the named repository's edges.
+        self.assertEqual(by_number[12]['stage'], 'Blocked')
+        self.assertTrue(by_number[12]['stage_set'])
+        self.assertTrue(by_number[10]['stage_set'])
+        self.assertEqual(issues[12]['issue_field_values'][-1]
+                         ['single_select_option']['name'], 'Blocked')
+        # The retired label came off #10 in the named repository.
+        self.assertNotIn('needs-refinement',
+                         [l['name'] for l in issues[10]['labels']])
+
+    def test_the_graphql_route_is_handed_the_named_repo(self):
+        seen = []
+
+        def edges(cfg, numbers):
+            seen.append(('edges', cfg['org'], cfg['repo']))
+            return {n: [] for n in numbers}, []
+
+        def facets(cfg, numbers=None, **_kw):
+            seen.append(('facets', cfg['org'], cfg['repo']))
+            return True, {'stage': {n: 'Backlog' for n in numbers}}, ''
+
+        def stages(cfg, wanted, ids=None, extra=None):
+            seen.append(('stages', cfg['org'], cfg['repo']))
+            return {n: (True, '') for n in wanted}
+
+        import wf_issue_apply
+        plan = {'entry': {'number': 10}, 'fields': {
+            'Ownership': {'value': 'Code agent'}}}
+        result = {'number': 10, 'errors': [], 'changed': [], 'mismatches': [],
+                  'issue': {'labels': {'nodes': [{'name': 'needs-refinement'}]}}}
+        calls = []
+        with mock.patch.object(wf_issue_apply, 'issue_edges_map', edges), \
+                mock.patch.object(wf_issue_apply, 'fetch_issue_facets', facets), \
+                mock.patch.object(wf_issue_apply, 'set_stages', stages), \
+                mock.patch.object(wf_issue_apply, 'graphql_blocked', lambda: False), \
+                mock.patch.object(wf_issue_apply, 'run',
+                                  lambda args, **_kw: calls.append(args) or (0, '', '')):
+            wf_issue_apply.lifecycle_phase(dict(_cfg(), org='other', repo='elsewhere'),
+                                           [plan], [result], REPO)
+        self.assertEqual(seen, [('edges', 'acme', 'widgets'),
+                                ('facets', 'acme', 'widgets'),
+                                ('stages', 'acme', 'widgets')])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][calls[0].index('--repo') + 1], REPO)
+        self.assertTrue(result['stage_set'])
