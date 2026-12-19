@@ -169,14 +169,15 @@ def _pages(path, max_pages=REST_MAX_PAGES):
                                          REST_PAGE * max_pages))
 
 
-def rest_blocked_by(cfg, number, total=None):
-    """One issue's blocked-by edges as a GraphQL connection.
+def rest_blocked_by(cfg, number, total=None, repo=None):
+    """One issue's blocked-by edges as a GraphQL connection, in `repo` when
+    given and the configured repository otherwise.
 
     A failed read keeps `totalCount` and no nodes, which every caller already
     reads as "not every edge was seen", so a failure never reads as unblocked.
     """
     ok, items, _err = gh_rest('repos/%s/issues/%d/dependencies/blocked_by?per_page=%d'
-                              % (_repo(cfg), int(number), REST_PAGE))
+                              % (repo or _repo(cfg), int(number), REST_PAGE))
     if not ok or not isinstance(items, list):
         return {'totalCount': max(1, total or 1), 'nodes': []}
     nodes = edge_nodes(items)

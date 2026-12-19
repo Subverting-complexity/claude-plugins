@@ -486,7 +486,7 @@ def update_entry(cfg, ctx, caps, plan, resolved, node_ids):
     return result
 
 
-def link_phase(cfg, plans, results, resolved, node_ids, caps=None):
+def link_phase(cfg, plans, results, resolved, node_ids, caps=None, repo=None):
     """Apply every dependency edge and body rewrite, in one batch per chunk.
 
     Last, deliberately: an edge may point at any issue in the tree, including
@@ -558,8 +558,8 @@ def link_phase(cfg, plans, results, resolved, node_ids, caps=None):
     if pending_removals:
         missing = sorted({b for _result, b in pending_removals
                           if b not in node_ids})
-        node_ids.update(rest_issue_db_ids(cfg, missing) if rest
-                        else resolve_issue_ids(cfg, missing))
+        node_ids.update(rest_issue_db_ids(cfg, missing, repo) if rest
+                        else resolve_issue_ids(cfg, missing, repo))
         for result, blocker in pending_removals:
             blocking_id = node_ids.get(blocker)
             if not blocking_id:
@@ -577,7 +577,7 @@ def link_phase(cfg, plans, results, resolved, node_ids, caps=None):
         batch = [('b%d' % n, kind, args)
                  for n, (kind, args) in enumerate(ops[window])]
         if rest:
-            outcomes = _rest_link_window(cfg, batch, owners[window])
+            outcomes = _rest_link_window(cfg, batch, owners[window], repo)
         else:
             outcomes = send_link_batch(batch)
         for offset, (result, kind, blocker) in enumerate(owners[window]):
@@ -611,7 +611,7 @@ def link_phase(cfg, plans, results, resolved, node_ids, caps=None):
     return results
 
 
-def _rest_link_window(cfg, batch, owners):
+def _rest_link_window(cfg, batch, owners, repo=None):
     """`send_link_batch`'s answer, from one REST write per edge.
 
     Each issue's edges are read back once, after its last write, and that
@@ -621,12 +621,12 @@ def _rest_link_window(cfg, batch, owners):
     outcomes, touched = {}, {}
     for (alias, kind, args), (result, _kind, _blocker) in zip(batch, owners):
         write = rest_remove_blocked_by if kind == 'unblocked-by' else rest_add_blocked_by
-        ok, err = write(cfg, result['number'], args['blocking_id'])
+        ok, err = write(cfg, result['number'], args['blocking_id'], repo)
         outcomes[alias] = (ok, None, err)
         if ok:
             touched.setdefault(result['number'], []).append(alias)
     for number, aliases in touched.items():
-        node = {'blockedBy': rest_blocked_by(cfg, number)}
+        node = {'blockedBy': rest_blocked_by(cfg, number, repo=repo)}
         for alias in aliases:
             outcomes[alias] = (True, node, '')
     return outcomes
@@ -834,14 +834,14 @@ def resolve_current_milestone(cfg, entries, repo=None):
     return note if not title else 'filed in milestone %s' % title
 
 
-def _rest_capabilities_or_exit(cfg):
+def _rest_capabilities_or_exit(cfg, repo=None):
     """The REST capability record, or the run ends naming what is missing.
 
     A required field no issue in the repository carries a value for has no id
     this path can find, so it is named and nothing is filed: an issue created
     without it would be one the picker cannot rank, size or route.
     """
-    ok, caps, err = rest_capabilities(cfg)
+    ok, caps, err = rest_capabilities(cfg, repo)
     if not ok:
         emit('error', EXIT_ENV, reason=err, org=cfg['org'])
     missing = rest_unresolved_fields(cfg, caps)
@@ -870,7 +870,7 @@ def cmd_issue_apply(args):
     if not ok and graphql_blocked():
         # A cloud session refuses GraphQL and the org addresses alike, so the
         # types and fields are read from the repository's own issues.
-        caps = _rest_capabilities_or_exit(cfg)
+        caps = _rest_capabilities_or_exit(cfg, args.repo)
     elif not ok:
         emit('error', EXIT_ENV, reason=err, org=cfg['org'])
     if caps.get('denied'):
@@ -936,7 +936,7 @@ def cmd_issue_apply(args):
             # GraphQL request of the run. Its ids and option ids are GraphQL's,
             # which no REST write takes, so the spec is checked again against
             # what the repository's issues say.
-            caps = _rest_capabilities_or_exit(cfg)
+            caps = _rest_capabilities_or_exit(cfg, args.repo)
             continue
         break
 
@@ -1020,7 +1020,8 @@ def cmd_issue_apply(args):
             ordered_plans.append(plan)
             results.append(update_entry(cfg, ctx, caps, plan, resolved, node_ids))
 
-    link_phase(cfg, ordered_plans, results, resolved, node_ids, caps)
+    link_phase(cfg, ordered_plans, results, resolved, node_ids, caps,
+               ctx['repo'])
     lifecycle_phase(cfg, ordered_plans, results)
 
     wrote_back, wb_err = write_back_numbers(args.spec, raw, entries)

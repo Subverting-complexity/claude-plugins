@@ -90,7 +90,7 @@ def _add_value(field_map, value):
             meta['options'][o['name']] = o['name']
 
 
-def rest_capabilities(cfg):
+def rest_capabilities(cfg, repo=None):
     """The org's issue types and fields, read from the repository's issues.
     (ok, caps, err).
 
@@ -106,8 +106,9 @@ def rest_capabilities(cfg):
     `rest_unresolved_fields` names it. Options are the ones seen on issues
     plus the ones the plugin writes, so an option nobody has used yet still
     validates; GitHub refuses an option the org does not define, on write.
+    `repo` is the repository the run writes to, the configured one by default.
     """
-    repo = _repo(cfg)
+    repo = _repo(cfg, repo)
     type_map, field_map = {}, {}
     wanted_fields = {field_name(cfg, k) for k in REQUIRED_FIELD_KEYS
                      + tuple(wf_core.OPTIONAL_FIELD_KEYS)}
@@ -349,7 +350,7 @@ def rest_read_issue_for_update(cfg, number, repo=None):
     ok, raw, err = gh_rest('repos/%s/issues/%d' % (repo, int(number)))
     if not ok or not isinstance(raw, dict):
         return False, None, err or 'issue #%s not found in %s' % (number, repo)
-    return True, _db_node(raw, repo, edges=rest_blocked_by(cfg, number)), ''
+    return True, _db_node(raw, repo, edges=rest_blocked_by(cfg, number, repo=repo)), ''
 
 
 def rest_edit_issue(cfg, number, changes, repo=None):

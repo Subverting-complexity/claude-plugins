@@ -399,3 +399,52 @@ class TestTheFieldIdLookup(_Case):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class _FieldWriteRefused(_BlockedGitHub):
+    """A GitHub that takes the create and then refuses the field write."""
+
+    def _rest(self, method, path, body):
+        if method == 'POST' and path.endswith('/issue-field-values'):
+            return 1, '', 'gh: Validation Failed (HTTP 422)'
+        return _BlockedGitHub._rest(self, method, path, body)
+
+
+class TestAWriteAfterTheCreateFails(_Case):
+
+    def test_the_number_is_kept_and_the_run_is_partial(self):
+        hub = _FieldWriteRefused(_seed())
+        code, payload, _err = self._apply([self._story()], hub)
+        self.assertEqual(code, wf.EXIT_PARTIAL, payload)
+        result = payload['applied'][0]
+        self.assertEqual(result['number'], 12)
+        self.assertTrue(result['errors'], result)
+        self.assertTrue(payload['numbers_written_back'])
+        # The entry failed, so its stage is not decided or written.
+        self.assertNotIn('stage_set', result)
+
+
+class TestEdgesFollowTheTargetRepository(_Case):
+
+    def test_a_blocked_by_edge_is_written_in_the_repo_the_run_names(self):
+        hub = _BlockedGitHub(_seed())
+        entry = self._story()
+        entry['blocked_by'] = [10]
+        path = os.path.join(self.dir, 'spec.json')
+        with open(path, 'w', encoding='utf-8') as fh:
+            json.dump({'issues': [entry]}, fh)
+        other = dict(_cfg(), repo='elsewhere')
+        args = wf.build_parser().parse_args(['issue-apply', path, '--repo', REPO])
+        with mock.patch.object(wf, 'load_config', lambda: (True, other, '')), \
+                mock.patch.object(wf, 'run', hub.run), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            try:
+                wf.cmd_issue_apply(args)
+            except SystemExit:
+                pass
+        # The edge write only: the `Stage` step still reads the configured
+        # repository, which is a separate defect on both paths.
+        edges = [p for _m, p, _b in hub.writes if 'dependencies/blocked_by' in p]
+        self.assertTrue(edges)
+        self.assertEqual([p for p in edges if not p.startswith(BASE)], [])
