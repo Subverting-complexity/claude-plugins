@@ -64,7 +64,7 @@ For anything not auto-detected, ask the user, showing the detected or suggested 
 
 **Do not ask about any other label, and create none except those in Step 5b.** The workflow puts 2 kinds of label on an issue and no other: the area label (`area: {name}`, exactly 1, only when the project uses areas) and the release-target labels (`release: {target}`, set when the work merges). No other label decides anything: an issue's state is its `Stage` field, and its priority, size and owner are the `Priority`, `Effort` and `Ownership` fields. A repository that already has priority, type, status or scope labels keeps them (deleting a label strips it from every issue that ever carried it), and `wf issue-apply` takes one off any issue it writes.
 
-**Do not ask about agent gating.** There is no approval label. A person approves an issue for autonomous pickup by setting its `Stage` to `Backlog` or leaving it blank, and withholds approval by setting `Needs refinement` or `Parked`.
+**Do not ask about agent gating.** There is no approval label. A person approves an issue for autonomous pickup by setting its `Stage` to `Backlog` or leaving it blank, and withholds approval by setting `Needs refinement` or `Parked` on the story itself. `Parked` on an Epic or Feature does not hold back the stories under it.
 
 ## 5. Generate ClaudeProject.md
 

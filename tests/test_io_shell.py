@@ -833,8 +833,8 @@ class TestStageIssues(unittest.TestCase):
         self.assertIn('boom', err)
 
     def test_the_pool_reads_every_open_issue_with_its_tree_facts(self):
-        """`assemble_candidates` reads every stage, assigned or not, because a
-        Parked Epic and a Feature's stories decide what is pickable (#256)."""
+        """`assemble_candidates` reads every stage, assigned or not, because
+        open blockers and a Feature's stories decide what is pickable (#256)."""
         with mock.patch.object(wf, 'stage_issues',
                                return_value=(True, [], '')) as read:
             wf.assemble_candidates(_cfg())

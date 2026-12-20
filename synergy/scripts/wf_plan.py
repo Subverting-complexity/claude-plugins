@@ -77,7 +77,7 @@ def _admit_named(pool, seeds):
                                 'parent': issue.get('parent'),
                                 'epic': epic.get(number)}
             reasons.pop(number, None)
-    wf_core.admit_prerequisites(universe, pool['verdict'], by_num, reasons)
+    wf_core.admit_prerequisites(universe, pool['verdict'], by_num, reasons, named=True)
 
 
 def _story_entry(story, issue, facets, body_chars):
