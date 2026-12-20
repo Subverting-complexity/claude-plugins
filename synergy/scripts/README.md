@@ -51,7 +51,7 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_core_fields.py` | Label resolution, native issue types, field vocabularies and ranks | 525 |
 | `wf_core_stage.py` | `Stage` names, work scope, which stage an issue belongs in, stage drift targets | 467 |
 | `wf_core_select.py` | Candidate filter and sort, native type filtering, backlog mode | 308 |
-| `wf_core_pool.py` | The verdict on every open issue in the pool, waiting work, inherited priority and work mode | 585 |
+| `wf_core_pool.py` | The verdict on every open issue in the pool, waiting work, inherited priority and work mode | 577 |
 | `wf_core_refs.py` | Parent parsing, closing references, branch names, dependency edges, unblock verdicts | 390 |
 | `wf_core_bulk.py` | Filling a bulk set's effort budget, splitting it into groups, ordering each into waves | 484 |
 | `wf_core_claims.py` | Sibling PRs that would duplicate a claim, claim reaping | 110 |

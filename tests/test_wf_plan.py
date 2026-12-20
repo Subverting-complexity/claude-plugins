@@ -135,6 +135,28 @@ class TestPlanSet(Harness):
         self.assertEqual(named, wf.EXIT_OK)
         self.assertEqual([s['number'] for s in payload['stories']], [6])
 
+    def test_a_parked_feature_given_as_the_parent_offers_its_open_stories(self):
+        """Feature 5 is Parked. Story 6 is taken; 7 is Parked, and 8 waits on
+        it, so a run told only the parent takes neither."""
+        issues = self._parked_feature('Backlog') + [
+            issue(7, stage='Parked', parent=5),
+            issue(8, stage='Blocked', blockers=[7], parent=5)]
+
+        def node(number, type_name, children=()):
+            return {'number': number, 'title': '', 'state': 'OPEN', 'type': type_name,
+                    'repo': 'acme/widgets', 'unread': 0, 'children': list(children)}
+
+        tree = node(5, 'Feature', [node(n, 'User Story') for n in (6, 7, 8)])
+        for command in ('plan-set', 'candidates'):
+            with self.subTest(command=command), self.pool(issues, {}), \
+                    mock.patch.object(wf, 'fetch_container_tree',
+                                      return_value=(True, tree, '')):
+                code, payload = capture([command, '--parent', '5'])
+                self.assertEqual(code, wf.EXIT_OK)
+                self.assertEqual([s['number'] for s in payload.get('stories')
+                                  or payload['candidates']], [6])
+                self.assertEqual(sorted(e['number'] for e in payload['excluded']), [7, 8])
+
     def test_a_parked_prerequisite_is_taken_only_for_a_named_story(self):
         issues = [issue(1, stage='Parked'), issue(2, stage='Blocked', blockers=[1]),
                   issue(3)]
