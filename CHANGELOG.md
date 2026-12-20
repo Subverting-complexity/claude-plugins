@@ -6,6 +6,12 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 22.2.0
+
+- A `Parked` Epic or Feature no longer holds back the stories under it. Each story's own `Stage` decides whether an agent can take it, so a story at `Backlog`, or with a blank `Stage`, is picked under a `Parked` parent or grandparent. `wf pick`, `wf candidates`, `wf plan-set` and a pick by name all use this rule. Before 22.2.0, a pick by name ignored the parent and the other 3 did not.
+- `Parked` on an Epic or Feature is now information for a person. **To stop the work, set each story under it to `Parked`.** In a repository that parked only the parent, its `Backlog` stories enter the pool with this version.
+- `wf plan-set` no longer takes a `Parked` story as the prerequisite of a story it chose itself, so a parked story stays out of every automatic set. Naming the story that waits on it still brings it in.
+
 ## synergy 22.1.1
 
 - `wf issue-apply --repo owner/name` sets `Stage` in the named repository. Before 22.1.1 the stage step read the blocked-by edges and current stages, removed retired labels, wrote `Stage` and posted the unset-field comment in the repository `ClaudeProject.md` names, so with `--repo` it acted on the issue with the same number in the wrong repository, through GraphQL and through REST alike.

@@ -140,11 +140,14 @@ def evaluate_pool(issues, mode='story', type_map=None, classification_map=None,
       -  a leaf outside `--mode`, or above `--max-effort`, unless a story the
          run could take waits on it (see below)
       4  an open blocked-by edge: not pickable, and reported in `blocked`
-      4a under a Parked Epic or Feature: not pickable
       5  any other leaf: pickable as itself
       6  a Feature with pickable stories: pickable, offering those stories
       7  an Epic with a pickable Feature: pickable, taking its best Feature
       8  a childless Epic or Feature, or an unclear leaf: needs refinement
+
+    Only a leaf's own `Stage` decides whether the leaf can be taken. The
+    `Stage` of an Epic or Feature above it never does, `Parked` included: that
+    takes the container itself out of the pool by rule 1 and nothing under it.
 
     A filter is about which work to start, not about what that work needs, so
     an open prerequisite of a story in the running is taken whatever `--mode`
@@ -189,12 +192,6 @@ def evaluate_pool(issues, mode='story', type_map=None, classification_map=None,
 
     def nearest_feature(n):
         return next((p for p in ancestors(n) if kind(p) == 'Feature'), None)
-
-    def parked_ancestor(n):
-        return next((p for p in ancestors(n)
-                     if kind(p) in HIERARCHY_CONTAINER_TYPES
-                     and stage_name(by_num[p].get('stage')) == STAGE_NAMES['stage-parked']),
-                    None)
 
     def held_by_filter(issue, oversized=None):
         """(why `--mode` or `--max-effort` leaves a leaf out, or None; untyped)."""
@@ -247,17 +244,13 @@ def evaluate_pool(issues, mode='story', type_map=None, classification_map=None,
                 excluded[n] = reason
                 # Held back by a filter alone. Kept to one side, because a
                 # story in the running may wait on it (below).
-                if _open_blockers(issue) == [] and parked_ancestor(n) is None:
+                if _open_blockers(issue) == []:
                     held_ready[n] = issue
                 continue
         open_blockers = _open_blockers(issue)
         if open_blockers:
             blocked[n] = open_blockers
             excluded[n] = 'blocked by %s' % ', '.join(ref_label(b) for b in open_blockers)
-            continue
-        parked = parked_ancestor(n)
-        if parked is not None:
-            excluded[n] = 'under #%d, which is Parked' % parked
             continue
         eligible.append(issue)
 
@@ -267,11 +260,10 @@ def evaluate_pool(issues, mode='story', type_map=None, classification_map=None,
     # unblocks an urgent one ahead of the rest of its own band, which is what
     # finishes the urgent one soonest. `waiting` also feeds `plan-set`, which
     # builds a blocker and the stories behind it in one run.
-    waiting = _waiting_work(issues, by_num, kind, ancestors, nearest_feature,
-                            mode, classification_map, effort_map, max_effort,
-                            ownership_map, claimed)
-    unfiltered = _waiting_work(issues, by_num, kind, ancestors, nearest_feature,
-                               'story', classification_map, effort_map, None,
+    waiting = _waiting_work(issues, kind, nearest_feature, mode, classification_map,
+                            effort_map, max_effort, ownership_map, claimed)
+    unfiltered = _waiting_work(issues, kind, nearest_feature, 'story',
+                               classification_map, effort_map, None,
                                ownership_map, claimed)
 
     # A prerequisite the filters held back is taken all the same: leaving it
@@ -463,11 +455,12 @@ def plan_universe(verdict, issues, claimed=()):
     pool, which is ready now, every waiting story a person does not have to
     clarify first, and every open prerequisite of those a code agent may build
     whatever `--mode` or `--max-effort` says, each with its open blockers, its
-    parent and its Epic. A story whose edges could not all be read carries
-    `blockers` None, never an empty list. `rank` orders them by the priority
-    each carries, inherited from what it unblocks. `reasons` says why each
-    other open issue cannot be taken, so a plan that needs one names the
-    reason rather than calling it unknown.
+    parent and its Epic. A `Parked` prerequisite is not one of them: nobody
+    has named it or anything behind it yet. A story whose edges could not all
+    be read carries `blockers` None, never an empty list. `rank` orders them by
+    the priority each carries, inherited from what it unblocks. `reasons` says
+    why each other open issue cannot be taken, so a plan that needs one names
+    the reason rather than calling it unknown.
     """
     by_num = {i['number']: i for i in issues}
     effective = verdict.get('effective_priority') or {}
@@ -514,7 +507,7 @@ def plan_universe(verdict, issues, claimed=()):
     return universe, rank, reasons
 
 
-def admit_prerequisites(universe, verdict, by_num, reasons=None):
+def admit_prerequisites(universe, verdict, by_num, reasons=None, named=False):
     """Add to `universe`, in place, every open prerequisite of a story in it
     that a code agent may build, however far down the chain.
 
@@ -522,8 +515,10 @@ def admit_prerequisites(universe, verdict, by_num, reasons=None):
     container, with a `Stage` a named pick accepts. `--mode` and
     `--max-effort` do not come into it, because they choose which work to
     start, not what that work needs. A prerequisite a person has to clarify
-    first stays out. Each one admitted is dropped from `reasons`. Returns the
-    numbers admitted.
+    first stays out. So does a `Parked` one, unless `named` says a person named
+    the story that needs it: a run that chose its own work never takes a story
+    a person set aside, as a prerequisite or otherwise. Each one admitted is
+    dropped from `reasons`. Returns the numbers admitted.
     """
     buildable = verdict.get('buildable') or {}
     epic = verdict.get('epic') or {}
@@ -534,6 +529,8 @@ def admit_prerequisites(universe, verdict, by_num, reasons=None):
         if not isinstance(b, int) or b in universe or b not in buildable:
             continue
         issue = by_num.get(b) or {}
+        if not named and stage_name(issue.get('stage')) == STAGE_NAMES['stage-parked']:
+            continue
         if unclear_reason(issue, issue.get('type')):
             continue
         blockers = buildable[b]
@@ -546,17 +543,16 @@ def admit_prerequisites(universe, verdict, by_num, reasons=None):
     return admitted
 
 
-def _waiting_work(issues, by_num, kind, ancestors, nearest_feature, mode,
-                  classification_map, effort_map, max_effort, ownership_map,
-                  claimed):
+def _waiting_work(issues, kind, nearest_feature, mode, classification_map,
+                  effort_map, max_effort, ownership_map, claimed):
     """`{number: [open blockers]}` for every story a code agent could take
     but for an open blocked-by edge.
 
     Its `Stage` is blank, `Backlog` or `Blocked`, nobody holds it, it is code
-    work in `--mode` under no Parked container, and every edge was read. An
-    issue in `Blocked` with no open edge waits on a person, not an issue, so
-    it is not here. `evaluate_pool` calls this a second time with no filter,
-    to find the prerequisites a filter must not hold back.
+    work in `--mode`, and every edge was read. An issue in `Blocked` with no
+    open edge waits on a person, not an issue, so it is not here.
+    `evaluate_pool` calls this a second time with no filter, to find the
+    prerequisites a filter must not hold back.
     """
     blocked_stage = STAGE_NAMES['stage-blocked']
     out = {}
@@ -576,10 +572,6 @@ def _waiting_work(issues, by_num, kind, ancestors, nearest_feature, mode,
         if not _leaf_in_mode(n, mode, kind, nearest_feature, classification_map)[0]:
             continue
         if not _filter_effort([issue], effort_map, max_effort):
-            continue
-        if any(kind(p) in HIERARCHY_CONTAINER_TYPES
-               and stage_name(by_num[p].get('stage')) == STAGE_NAMES['stage-parked']
-               for p in ancestors(n)):
             continue
         out[n] = blockers
     return out

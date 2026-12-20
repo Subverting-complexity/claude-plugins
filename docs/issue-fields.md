@@ -63,7 +63,7 @@ Stages are resolved by **purpose key**: the field name through `field-stage` in 
 | `stage-in-review`   | `In Review`        | a pull request is open against it |
 | `stage-blocked`     | `Blocked`          | waiting on another issue or an upstream fix; the plugin releases it only when every blocked-by edge has closed |
 | `stage-non-code`    | `Non-code`         | a browser agent or a person owns it: a decision, research, a run that gave up, or work no code agent can do; no sweep ever releases it |
-| `stage-parked`      | `Parked`           | deliberately set aside; will resume |
+| `stage-parked`      | `Parked`           | deliberately set aside; will resume. On an `Epic` or `Feature` it is information for a person and holds back nothing under it |
 | `stage-done`        | `Done`             | the issue is closed |
 
 **Which command writes which stage:**
@@ -82,6 +82,8 @@ Stages are resolved by **purpose key**: the field name through `field-stage` in 
 `issue-apply` writes only an issue whose `Stage` is blank, `Backlog`, `Blocked` or `Non-code`, unless the entry names a `"state"`. Any other stage is kept (`stage_kept`), so an update never drags in-flight work back into the pool.
 
 **`Area` is not a stage any more.** Until 19.0.0 it marked an area epic, a permanent `Epic` that every other issue sat under. An issue's area is now its `area: {name}` label, and an epic still at `Area` is an ordinary `Epic`. Only `wf area-backfill` and preflight read that value, to move a repository off area epics. `synergy/references/area-epics.md` covers the move.
+
+**`Parked` does not pass down the tree.** Each story's own `Stage` decides whether an agent can take it, so a `Backlog` story under a `Parked` `Feature` or `Epic` is picked like any other. To stop the work, set each story under it to `Parked`. Until 22.2.0 a `Parked` parent held back every story under it.
 
 **`Blocked` with no blocked-by edge was set by a person**, and the plugin never changes it. `wf unblock` only releases a `Blocked` issue that has edges, and only once every one of them is closed.
 

@@ -119,17 +119,42 @@ class TestEvaluatePool(unittest.TestCase):
         self.assertEqual(epic['feature'], 3)
         self.assertEqual(epic['stories'], [6, 5])
 
-    def test_a_story_under_a_parked_epic_or_feature_is_not_offered(self):
-        for parked in (1, 2):
+    def _under_parked(self, parked, **story):
+        """Epic 1, Feature 2, story 3, with the numbers in `parked` Parked."""
+        return [issue(1, 'Epic', stage='Parked' if 1 in parked else None, children=[2]),
+                issue(2, 'Feature', parent=1, children=[3],
+                      stage='Parked' if 2 in parked else None),
+                issue(3, parent=2, **story)]
+
+    def test_a_story_under_a_parked_parent_or_grandparent_is_offered(self):
+        for parked in ((2,), (1,), (1, 2)):
+            for stage in ('Backlog', None):
+                with self.subTest(parked=parked, stage=stage):
+                    verdict = judge(self._under_parked(parked, stage=stage))
+                    self.assertIn(3, numbers(verdict['pool']))
+                    self.assertNotIn(3, verdict['excluded'])
+                    for n in parked:
+                        self.assertNotIn(n, numbers(verdict['pool']))
+                        self.assertEqual(verdict['excluded'][n], '`Stage` is `Parked`')
+
+    def test_a_parked_story_is_out_whatever_its_parent_is(self):
+        for parked in ((), (2,), (1,), (1, 2)):
             with self.subTest(parked=parked):
-                issues = [issue(1, 'Epic', stage='Parked' if parked == 1 else None,
-                                children=[2]),
-                          issue(2, 'Feature', parent=1, children=[3],
-                                stage='Parked' if parked == 2 else None),
-                          issue(3, parent=2)]
-                verdict = judge(issues)
+                verdict = judge(self._under_parked(parked, stage='Parked'))
                 self.assertEqual(verdict['pool'], [])
-                self.assertIn('#%d' % parked, verdict['excluded'][3])
+                self.assertEqual(verdict['excluded'][3], '`Stage` is `Parked`')
+
+    def test_a_waiting_story_under_a_parked_parent_still_waits(self):
+        issues = self._under_parked((2,), stage='Blocked', blockers=[4]) + [issue(4)]
+        verdict = judge(issues, priority_map={3: 'Urgent', 4: 'Low'})
+        self.assertEqual(verdict['waiting'], {3: [4]})
+        blocker = next(e for e in verdict['pool'] if e['number'] == 4)
+        self.assertEqual(blocker['inherited_priority'], 'Urgent')
+
+    def test_a_prerequisite_a_filter_held_is_taken_under_a_parked_parent(self):
+        issues = self._under_parked((2,)) + [issue(4, 'Bug', blockers=[3])]
+        verdict = judge(issues, mode='maintenance')
+        self.assertIn(3, numbers(verdict['pool']))
 
     def test_a_childless_epic_or_feature_needs_refinement(self):
         verdict = judge([issue(1, 'Epic'), issue(2, 'Feature')])
@@ -230,6 +255,20 @@ class TestPickFromTheTree(unittest.TestCase):
         self.assertEqual(payload['number'], 12)
         self.assertEqual(payload['container']['number'], 10)
         self.assertEqual([o['number'] for o in payload['offered']], [11])
+
+    def test_pick_and_candidates_take_a_story_under_a_parked_feature(self):
+        """The Parked Feature ranks first and holds nothing back; the Parked
+        story beside it is out of both commands."""
+        issues = [issue(10, 'Feature', stage='Parked', children=[11, 12]),
+                  issue(11, parent=10, stage='Parked'),
+                  issue(12, parent=10, stage='Backlog')]
+        priority = {10: 'Urgent', 11: 'High', 12: 'Low'}
+        with self._pool(issues, priority):
+            code, picked = _capture(wf.cmd_pick, ['pick'])
+            _, listed = _capture(wf.cmd_candidates, ['candidates'])
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(picked['number'], 12)
+        self.assertEqual([c['number'] for c in listed['candidates']], [12])
 
     def test_an_attended_run_stops_on_an_unclear_issue_and_claims_nothing(self):
         issues = [issue(1, body='Fix it.'), issue(2)]

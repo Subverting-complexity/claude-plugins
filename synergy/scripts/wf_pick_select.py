@@ -213,7 +213,8 @@ def prerequisite_pick(args, cfg, cand, blockers):
     universe[number] = {'blockers': list(blockers),
                         'parent': (by_num.get(number) or {}).get('parent'),
                         'epic': (pool['verdict'].get('epic') or {}).get(number)}
-    wf_core.admit_prerequisites(universe, pool['verdict'], by_num, pool['reasons'])
+    wf_core.admit_prerequisites(universe, pool['verdict'], by_num, pool['reasons'],
+                                named=True)
     plan = wf_core.plan_set(universe, pool['rank'], seeds=[number], budget=None,
                             reasons=pool['reasons'])
     side_effects = []

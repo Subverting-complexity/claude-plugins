@@ -128,7 +128,7 @@ An issue's state is its org `Stage` field, and nowhere else. There is no label t
 | waiting on an open blocked-by edge, or on an upstream fix a person recorded | Blocked |
 | owned by a person or a browser agent, including anything that needs a decision, research or a person to look at a run that stopped part-way | Non-code |
 | specced too thinly to start | Needs refinement |
-| deliberately set aside | Parked |
+| deliberately set aside | Parked (on an Epic or Feature this is information for a person; to stop the work, park the stories) |
 | closed | Done |
 
 **The `Stage` field is required, with all eight options.** The pick pool is the open, unassigned issues whose `Stage` is blank or `Backlog`, read from the repository's issues, so an issue with no board card is still pickable. Preflight fails the run when the org has no `Stage` field or when it lacks an option. Creating the field is a manual step in the GitHub UI: org settings → *Planning* → *Issue fields*.
@@ -141,7 +141,7 @@ Where the plugin does allow a best-effort step, the rule is that **"best-effort"
 
 When a feature **is** configured, its steps fail loudly: a field, label, or milestone operation that errors is reported to the user, never swallowed. The workflow continues past the failed step, but the failure is surfaced.
 
-Approval is structural too. A person approves work by setting its stage to `Backlog` or leaving it blank, and withholds approval by setting `Needs refinement` or `Parked`. There is no `claude-ready` label and no gate setting to turn on.
+Approval is structural too. A person approves work by setting its stage to `Backlog` or leaving it blank, and withholds approval by setting `Needs refinement` or `Parked` on the story itself: the stage of the Epic or Feature above it holds back nothing. There is no `claude-ready` label and no gate setting to turn on.
 
 ## Auto-merge
 

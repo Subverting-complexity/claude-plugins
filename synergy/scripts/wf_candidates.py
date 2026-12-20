@@ -501,10 +501,10 @@ def assemble_candidates(cfg):
     """Fetch every open issue the pool is judged from. (ok, issues, err).
 
     Every stage, assigned or not, since 12.4.0: `wf_core.evaluate_pool`
-    decides what is pickable, and it needs the issues that are not, because a
-    Parked Epic holds back the stories under it and a Feature is pickable only
-    through its stories. Each issue carries `POOL_SELECTION`'s facts. No board
-    is read.
+    decides what is pickable, and it needs the issues that are not, because an
+    open blocker holds back the stories waiting on it and a Feature is pickable
+    only through its stories. Each issue carries `POOL_SELECTION`'s facts. No
+    board is read.
 
     This replaced four `ready-gate` settings -- `label`, `board-column`,
     `both`, `none` -- of which three required an issue to be explicitly marked
