@@ -21,7 +21,7 @@ Run both from a normal shell, not inside a Claude Code session, then restart the
 | `/synergy:execute --mode audit` | Audit codebase, create issues (no code)  |
 | `/synergy:execute --no-merge`   | Skip the merge for one run on a project that has merging enabled |
 | `/synergy:bulk-execute`         | Plan the stories that fill an effort budget, blockers first, and build them as at most two PRs, each reviewed and merged |
-| `/synergy:bulk-execute 41 43 47` | Build exactly these stories together     |
+| `/synergy:bulk-execute 41 43 47` | Build all of these stories together, however many you name, with no effort budget |
 | `/synergy:orchestrate --parent 12` | Run `bulk-execute` in rounds, one at a time, over an Epic, a Feature, a list of stories or the open pool, checking each round against GitHub, until the scope is done or a stop condition holds |
 | `/synergy:pr-review`          | Review (or rework + re-review) the next PR |
 | `/synergy:spec`                 | Plan one story and write its full spec, with an interview and a sign-off on its examples; writes it to a GitHub issue, with its fields, when asked |
@@ -180,7 +180,7 @@ The plugin bundles the following skills. The orchestrators (`execute`, `bulk-exe
 | Skill                 | What it does                                       |
 | --------------------- | ------------------------------------------------- |
 | `execute`             | Orchestrator: pick → build → PR → review → merge   |
-| `bulk-execute`        | The same loop for the stories that fill an effort budget, as at most two PRs |
+| `bulk-execute`        | The same loop for every story you name, or the stories that fill an effort budget, as at most two PRs |
 | `orchestrate`         | Runs `bulk-execute` as a series of rounds over a scope, one round at a time, with a ledger checked against GitHub after each. It starts a round only when the Claude plan limits have room (5-hour, weekly, and a budget for the day taken from what is left of the week), with settings it asks each person for on first use, and `--dry-run` shows the decision without starting anything |
 | `code-architect`      | Architecture design and audit (SOLID + Clean)     |
 | `spec`                | Plans one story or change and writes its full spec: explore, interview, sign-off on the examples and the coverage list, then the spec. Writes a GitHub issue when asked, in the Synergy story shape with its fields where the project has `ClaudeProject.md` |

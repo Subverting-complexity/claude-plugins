@@ -1,15 +1,17 @@
 ---
 name: bulk-execute
-description: 'Build GitHub stories that fill an effort budget, as at most two pull requests, blockers first, reviewed and merged like execute. Trigger on "bulk execute", "build these stories together" or several issue numbers.'
+description: 'Build the GitHub stories you name, or enough to fill an effort budget, as at most two pull requests, blockers first, reviewed and merged like execute. Trigger on "bulk execute", "build these stories together" or several issue numbers.'
 depends-on:
   - code-architect
   - pr-review
-argument-hint: '[issue# issue# ... | --parent N] [--mode feature|maintenance] [--no-merge] [--bypass-ci]'
+argument-hint: '[issue# issue# ... | --parent N] [--within-budget] [--mode feature|maintenance] [--no-merge] [--bypass-ci]'
 arguments:
   - name: story_numbers
-    description: 'Optional list of issue numbers to build together, e.g. "41 43 47". Their open prerequisites that this run can build join the set. If omitted, the set is planned from the pick pool.'
+    description: 'Optional list of issue numbers to build together, e.g. "41 43 47". Every one that can be built is in the set, however many, with the open prerequisites this run can build. If omitted, the set is planned from the pick pool.'
   - name: parent
     description: 'An Epic or Feature number. The set is planned from the stories under it. Cannot be combined with story numbers.'
+  - name: within-budget
+    description: 'Hold named stories to the effort budget too, and leave out what does not fit. orchestrate passes it to size a round.'
   - name: mode
     description: 'Selection mode: story (default), feature (feature stories only), maintenance (bug/security/architecture/debt). A pull request never mixes modes.'
   - name: no-merge
@@ -20,9 +22,9 @@ arguments:
 
 # Bulk Execute
 
-Take the stories that fill an **effort budget** and land them as **one or two groups**, each one branch, one pull request, one independent review and one merge. Group 1 is merged before group 2 is built. A story that waits on another story in the set is built after it, never left out, and independent stories in the same wave may be built in parallel. Every story is built by its own sub-agent, on this session's model and reasoning effort.
+Take every story a person named, or the stories that fill an **effort budget**, and land them as **one or two groups**, each one branch, one pull request, one independent review and one merge. Group 1 is merged before group 2 is built. A story that waits on another story in the set is built after it, never left out, and independent stories in the same wave may be built in parallel. Every story is built by its own sub-agent, on this session's model and reasoning effort.
 
-`wf plan-set` decides the set, and every rule is enforced there: a budget of 7 where `Effort` Low is 1, Medium 2 and High 6; stories taken in `Priority` order, with no limit on how far apart their priorities are; feature and maintenance work never in one group. Stories need not be linked.
+`wf plan-set` decides the set, and every rule is enforced there. Named stories have no budget: each one this run can build is in the set, with its prerequisites. A set the run chooses, from the open pool or under `--parent`, stays within a budget of 7, where `Effort` Low is 1, Medium 2 and High 6, and is taken in `Priority` order. In every set, feature and maintenance work are never in one group. Stories need not be linked.
 
 **Use `/synergy:execute` instead** when there is one story.
 
@@ -59,7 +61,8 @@ If the API quota read at the start is below **300**, do not start: say so and su
 Stay under ~150k tokens in this context for the whole run; the builder of each story spends its own. (Design rationale: `docs/rationale/bulk-execute-rationale.md`, not read at runtime.)
 
 - **Commit per story, push after each**, so an unexpected end leaves whole stories on the branch.
-- Only when the group does not fit the budget, a story has to be dropped, or the 6-hour timeout is reached, read `references/timeout-and-drop.md` and follow it.
+- **A set with no budget is never cut for its size.** When `budget` in `.claude/bulk-set.json` is `null`, drop nothing because of effort, story count or the token target above. After a compaction, re-read that file and `.claude/plan.md`, and carry on.
+- Only when a group held to a budget does not fit, a story has to be dropped, this context is nearly full in a run that cannot start an agent, or the 6-hour timeout is reached, read `references/timeout-and-drop.md` and follow it.
 
 ## Mode selection
 
@@ -73,7 +76,7 @@ Run `skills/execute/references/exit-cleanup.md` once, after the last group, with
 
 ## Phase 1 — Plan and claim the set
 
-**Read `references/set-selection.md` and follow it.** `wf plan-set` fills the budget, splits the set into groups, puts every blocker before the stories that wait on it, orders each group into waves, and with `--claim` claims, assigns and sets `In Progress` for every story in one call. Phase 1 ends in one of three states:
+**Read `references/set-selection.md` and follow it.** `wf plan-set` chooses the set, splits it into groups, puts every blocker before the stories that wait on it, orders each group into waves, and with `--claim` claims, assigns and sets `In Progress` for every story in one call. Phase 1 ends in one of three states:
 
 - **Two or more stories claimed** — continue to Phase 2.
 - **One story claimed** — say so plainly and run the rest of this workflow for that story: a single-story pull request is a correct outcome.
@@ -109,7 +112,7 @@ Use `/synergy:code-architect` **once** per group: every story's requirements tog
 - [ ] src/labels/resolve.ts — add the purpose-key path
 ```
 
-**Then re-check the group against the plan.** This is the last cheap moment to shrink it. If the group will not fit the session budget, or two stories pull the same code in different directions, drop the weakest story now (`references/set-selection.md`, **Dropping a story**) and re-plan without it. A story so underspecified that any implementation would be a guess is dropped, not the run.
+**Then re-check the group against the plan.** This is the last cheap moment to shrink it. If two stories pull the same code in different directions, or a group held to a budget will not fit the session budget, drop the weakest story now (`references/set-selection.md`, **Dropping a story**) and re-plan without it. A story so underspecified that any implementation would be a guess is dropped, not the run.
 
 ## Phase 4 — Build, wave by wave
 
@@ -160,7 +163,7 @@ Group 1's pull request is merged, or stopped at a condition Phase 10 names. Befo
 1. **Drop group 2 unbuilt** with `wf drop-group --group 2 --reason "{why}"` when any of these holds, and report each story it returns by number, title and reason:
    - `.claude/self-review.flag` exists: group 1's review ran inline, so group 2's would too.
    - Group 1 did not merge and a story in group 2 waits on a story in group 1.
-   - The 6-hour timeout or the session budget is spent.
+   - The 6-hour timeout is spent, or the session budget is and the set was held to a budget.
 2. Otherwise, `rm -f .claude/gate-failed.flag`, which belonged to group 1, and run Phases 2 to 10 for group 2 from `origin/{default-branch}`, fetched again so it holds group 1's merge.
 
 ---

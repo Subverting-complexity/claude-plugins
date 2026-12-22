@@ -4,7 +4,9 @@ Read this at Phase 1. `wf plan-set` chooses the set, splits it into groups, orde
 
 ## What `plan-set` decides
 
-- **A set fills a budget.** Stories are taken in priority order, linked or not, while the `Effort` of the set stays within 7 (Low 1, Medium 2, High 6). A story comes with its whole prerequisite chain or not at all.
+- **Named stories have no budget.** Every story passed with `--issue` that this run can build is in the set, with its prerequisites, whatever their `Effort` adds up to. The result has `budget` `null`.
+- **A set the run chooses fills a budget.** With `--parent` or the open pool, stories are taken in priority order, linked or not, while the `Effort` of the set stays within 7 (Low 1, Medium 2, High 6). `--within-budget` holds named stories to it too.
+- **A story comes with its whole prerequisite chain or not at all.**
 - **Priority sets the order, not the limit.** A set may hold stories of any `Priority`. Urgent stories are taken first, and a lower-priority story joins only when it still fits the budget.
 - **Groups.** The set is cut on the mode boundary into at most `--max-groups` groups, each one branch and one pull request, and a group holding a prerequisite comes first. One mode is always one group. In an open pool a story that joins a started group goes before one that would start a second.
 - **A dependency never excludes a story on its own.** A story waiting on another story in the set goes in a later wave or group. A story's open prerequisites join the set even when nobody named them, as long as this run can build them, and `--mode` or `--max-effort` never hold one back. A `Parked` prerequisite joins only when a person named the story that waits on it.
@@ -23,20 +25,20 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --mode {mode} --max-groups {
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --mode {mode} --max-groups {1|2}
 ```
 
-With named stories or `--parent`, nothing is left to judge: add `--claim` to that first call and go to **Read the claim**. A named story that breaks a rule is in `excluded` with the rule: report it.
+With named stories or `--parent`, nothing is left to judge: add `--claim` to that first call and go to **Read the claim**. Add `--within-budget` only when this run was given it. A named story that breaks a rule is in `excluded` with the rule: report it.
 
 With neither, run it once without `--claim` and read the result:
 
 - **`no-candidates`** — nothing can be built. Report each `excluded` story by number, title and reason, and stop.
-- **`ok`** — `stories` group by group in build order, each with `group`, `wave`, `weight`, `blocked_by`, `unblocks`, `why` and a truncated body; `groups`, each with its `mode`, `lead`, `stories` and `waves`; `weight` against `budget`; and `excluded`.
+- **`ok`** — `stories` group by group in build order, each with `group`, `wave`, `weight`, `blocked_by`, `unblocks`, `why` and a truncated body; `groups`, each with its `mode`, `lead`, `stories` and `waves`; `weight`, the total effort, and `budget`, its limit; and `excluded`.
   - A story too underspecified to build without guessing is left out now, before anything is claimed.
   - When the `TYPESAFE_API_KEY` environment variable is set and the plan holds three or more stories, read `skills/jev/SKILL.md` and run its `readiness` check with `--issue` once for each story. Keep a story it answers `ready` at `high`, and judge the others yourself. `unavailable` means judge every story yourself as above.
-  - Claim with `--issue` once for every story kept, so the claim takes exactly the plan you read.
+  - Claim with `--issue` once for every story kept, and `--within-budget`, so the claim takes exactly the plan you read.
 
 ## Read the claim
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --mode {mode} --max-groups {1|2} --issue {n} --issue {n} --claim
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --mode {mode} --max-groups {1|2} --issue {n} --issue {n} [--within-budget] --claim
 ```
 
 - **`ok`** — every story in `stories` holds its claim ref, is assigned and is `In Progress`, and `.claude/bulk-set.json` records the set with its groups and waves. `dropped` lists stories claimed away, blocked, already resolved or not assignable to the signed-in account, and every story that waited on one of them; a story that could not be assigned has had its claim released, because another session takes an unassigned claim for abandoned after 4 hours; report each by number, title and reason. A story whose `stage_set` is false is retried once with `wf stage-set {number} --stage stage-in-progress`; if it still fails, it is listed as outstanding in the final report ("Stage update failed: {stage_message}").
@@ -53,7 +55,7 @@ Never edit `.claude/bulk-set.json` by hand. `wf bulk-mark --group {G} --branch {
 
 ## Dropping a story
 
-Called when the plan shows the set will not fit, when a gate stays red, or from the escape hatches:
+Called when two stories in the plan conflict, when a group held to a budget will not fit, when a gate stays red, or from the escape hatches:
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" drop-story --issue {number} --reason "{why, in a few words}"

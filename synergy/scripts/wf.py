@@ -271,13 +271,18 @@ def build_parser():
     cand.set_defaults(func=cmd_candidates)
 
     ps = sub.add_parser('plan-set',
-                        help='choose a set of stories for one bulk run that fills '
-                             'an effort budget of %d, split into pull requests, '
-                             'in build order and waves; --claim claims it'
+                        help='plan one bulk run: every story named with --issue, '
+                             'or a set that fills an effort budget of %d, split '
+                             'into pull requests, in build order and waves; '
+                             '--claim claims it'
                              % wf_core.BULK_BUDGET)
     ps.add_argument('--issue', type=int, action='append', default=None,
                     help='a story the set must hold (repeatable); every open '
-                         'prerequisite this run can build joins it')
+                         'prerequisite this run can build joins it, and no '
+                         'effort budget applies')
+    ps.add_argument('--within-budget', action='store_true',
+                    help='hold the stories named with --issue to the effort '
+                         'budget too, so one that does not fit is left out')
     ps.add_argument('--parent', type=int, default=None,
                     help='choose from the stories under this Epic or Feature')
     ps.add_argument('--mode', default='story', choices=MODE_CHOICES,

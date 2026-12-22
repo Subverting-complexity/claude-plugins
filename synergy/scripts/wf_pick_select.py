@@ -216,7 +216,7 @@ def prerequisite_pick(args, cfg, cand, blockers):
     wf_core.admit_prerequisites(universe, pool['verdict'], by_num, pool['reasons'],
                                 named=True)
     plan = wf_core.plan_set(universe, pool['rank'], seeds=[number], budget=None,
-                            reasons=pool['reasons'])
+                            split=False, reasons=pool['reasons'])
     side_effects = []
     if wf_core.is_available_stage((by_num.get(number) or {}).get('stage')):
         block_in_pool(cfg, {number: list(blockers)}, side_effects, by_num=by_num)
