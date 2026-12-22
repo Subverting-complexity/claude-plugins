@@ -18,7 +18,7 @@ Selection then read the pool (`wf candidates`), and Claude grouped it by reading
 
 So since 17.0.0 the set is planned in `wf plan-set` (`wf_core.plan_set`) from structure rather than prose. A story waiting on work this run can build is in the universe, and a dependency decides where a story goes in the build order, never whether it is in on its own account. Priority decides what is taken first, and a blocker inherits the priority of what waits on it, so the most important work still finishes first. Since 17.5.0 every rule is in `wf`, so no judgement about which stories to add is left to the skill.
 
-The user naming issue numbers is the precise form of the same thing. `plan-set` adds the prerequisites they need and holds a named set to the same budget, priority and group rules, reporting any named story it leaves out with the rule that did it.
+The user naming issue numbers is the precise form of the same thing. `plan-set` adds the prerequisites they need and splits a named set by the same group rule, reporting any named story it leaves out with the rule that did it. It does not hold a named set to the effort budget (see **Why named stories have no budget**).
 
 The same rule reaches `execute`: `pick --issue N` on a story whose blockers this run can build claims the first blocker and reports `prerequisite_for`, instead of refusing the story the user asked for.
 
@@ -64,9 +64,17 @@ A reviewer with the usual lens catches what it catches in a single-story diff. A
 
 ## Budget and size
 
-The ~150k token budget is ~1.5x `execute`'s, for up to seven stories, because the shared costs — the plan, the review, the merge, the configuration read — are paid once, and the builder of each story spends its own context. The saving is in the shared work, not in the per-story work, so the number does not scale with the set.
+The ~150k token budget is ~1.5x `execute`'s, because the shared costs — the plan, the review, the merge, the configuration read — are paid once, and the builder of each story spends its own context. The saving is in the shared work, not in the per-story work, so the number does not scale with the set.
 
 Until 17.5.0 a set was capped by a count of stories (`--size`, 2 to 7). A count cannot tell five small stories against one module from three large ones across three subsystems, so 17.5.0 replaced it with an effort budget of 7, where `Effort` Low is 1, Medium 2 and High 6: a High story leaves room for one Low story and nothing larger. `--size` was removed rather than kept as an alias, so no existing value silently changed meaning. The Phase 3 re-check stays, because that judgement is much better informed after planning than before it, and dropping a story then costs one release rather than a failed run.
+
+## Why named stories have no budget
+
+The effort budget was written when one session built every story in its own context, so the size of the set decided whether the run could finish. Since 21.4.0 each story has its own builder with its own context, and the session that runs the set holds only the plan, the reports and the review. The number of stories no longer has to be held down to protect one context. Until 22.3.0 the budget still applied to stories a person had named, so a request for four stories, one High and three Medium, claimed one and returned three.
+
+So since 22.3.0 a person who names stories gets every one that this run can build, with its prerequisites. The rules that are not about size stay: who owns or holds a story, what blocks it, the build order, and the split between feature and maintenance work. The stops that are about a real limit stay too: the 6-hour timeout, the API quota and a red gate. A run that cannot start an agent builds every story in its own context, so that context is a real limit for it, and it stops there as it does at the timeout.
+
+The budget stays where the run chooses for itself: the open pool, and `--parent`, which names a container to choose from rather than the stories to build. The budget had also kept a parallel batch at seven builders or fewer, so `wf bulk-schedule` now caps a batch at that number itself. `orchestrate` runs a list of stories in rounds and checks each round against GitHub before the next, so it passes `--within-budget` to keep a round small. `wf plan-set` returns `budget` as `null`, and records it in `.claude/bulk-set.json`, when there was none, so a session can still tell after a compaction that the set must not be cut for its size.
 
 ## Why a set is split into at most two pull requests
 

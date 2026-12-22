@@ -51,6 +51,7 @@ sys.path.insert(
 )
 import wf  # noqa: E402
 import wf_core  # noqa: E402  (the batch-size cap)
+import wf_review  # noqa: E402
 
 # `WfCommandTestCase` holds the env/facets/claims mocking pattern most of the
 # classes below need, plus the `_facets` fixture and its `_use_cfg` helper —
@@ -1193,6 +1194,14 @@ class TestShapeRegressionGuards(unittest.TestCase):
         with mock.patch.object(wf, 'gh_graphql', return_value=(True, data, '')):
             self.assertEqual(wf.merged_pr_closing(cfg, 7), 42)
             self.assertIsNone(wf.merged_pr_closing(cfg, 999))
+
+    def test_the_closing_reference_reads_cover_a_large_bulk_pull_request(self):
+        """A bulk pull request closes as many stories as a person named, so a
+        page of 10 would miss a duplicate or a merged fix past the tenth."""
+        with mock.patch.object(wf, 'gh_graphql', return_value=(True, None, '')) as read:
+            wf.merged_pr_closing(_cfg(), 7)
+        for query in (read.call_args[0][0], wf_review.SIBLING_PR_QUERY):
+            self.assertIn('closingIssuesReferences(first:100)', query)
 
     def test_post_merge_consumes_flat_list_shape(self):
         """`gh pr view --json` returns the references as a *flat list*; the

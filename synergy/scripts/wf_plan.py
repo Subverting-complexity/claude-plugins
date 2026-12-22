@@ -1,6 +1,7 @@
 """
-Bulk sets: `plan-set` chooses a set of stories that fills an effort budget,
-split into at most two pull requests, and with `--claim` claims it;
+Bulk sets: `plan-set` takes every story a person named, or chooses a set that
+fills an effort budget, split into at most two pull requests, and with
+`--claim` claims it;
 `drop-story` returns a story, and whatever waits on it, to the pool;
 `drop-group` returns a whole unbuilt group; `bulk-mark` records each group's
 branch and each story as it is built.
@@ -35,6 +36,11 @@ from wf_unblock import UNBLOCK_COMMENT
 
 
 BULK_SET = os.path.join('.claude', 'bulk-set.json')
+
+# Claim refs written at once. A set of named stories has no size limit, and
+# each claim is a push of its own.
+CLAIM_WORKERS = 8
+
 
 def _admit_named(pool, seeds):
     """Put each named story the pool left out into the universe when naming it
@@ -99,7 +105,11 @@ def _story_entry(story, issue, facets, body_chars):
 
 def cmd_plan_set(args):
     """`wf plan-set`: the set, its build order and its waves, and with
-    `--claim` every story in it claimed, assigned and In Progress."""
+    `--claim` every story in it claimed, assigned and In Progress.
+
+    The effort budget holds for a set this command chooses: the open pool, or
+    the stories under `--parent`. Stories named with `--issue` have no budget,
+    unless `--within-budget` asks for one."""
     cfg = prepare_cfg()
     seeds = [int(n) for n in (args.issue or ())]
     if seeds and args.parent:
@@ -126,8 +136,9 @@ def cmd_plan_set(args):
         _admit_named(pool, seeds)
 
     wf_core.story_facts(pool['universe'], pool['verdict'], pool['facets'].get('effort'))
+    budget = None if seeds and not args.within_budget else wf_core.BULK_BUDGET
     plan = wf_core.plan_set(pool['universe'], pool['rank'], seeds=seeds or None,
-                            reasons=pool['reasons'], within=within,
+                            budget=budget, reasons=pool['reasons'], within=within,
                             max_groups=args.max_groups)
     by_num = pool['by_num']
     excluded = list(plan['excluded'])
@@ -182,7 +193,7 @@ def claim_plan(cfg, args, pool, plan, stories, common):
     by_num = pool['by_num']
     numbers = [s['number'] for s in stories]
     targets = {n: 'issue-%d' % n for n in numbers}
-    with ThreadPoolExecutor(max_workers=len(numbers)) as workers:
+    with ThreadPoolExecutor(max_workers=min(len(numbers), CLAIM_WORKERS)) as workers:
         outcomes = dict(zip(numbers, workers.map(acquire_claim,
                                                  [targets[n] for n in numbers])))
     won = [n for n in numbers if outcomes[n] == 'won']
@@ -290,7 +301,7 @@ def claim_plan(cfg, args, pool, plan, stories, common):
     kept = [s for g in groups for n in (m for wave in g['waves'] for m in wave)
             for s in kept if s['number'] == n]
     record = {'lead': kept[0]['number'], 'mode': args.mode, 'parent': args.parent,
-              'groups': groups,
+              'budget': common['budget'], 'groups': groups,
               'stories': [{'number': s['number'], 'title': s['title'],
                            'id': ids.get(s['number']), 'group': s['group'],
                            'wave': s['wave'], 'blocked_by': s['blocked_by'],
@@ -307,8 +318,9 @@ def claim_plan(cfg, args, pool, plan, stories, common):
 
 def _summary(stories, groups, weight, budget):
     waves = sum(len(g['waves']) for g in groups)
-    return '%d stor%s, effort %d of %d, in %d pull request%s and %d wave%s' % (
-        len(stories), 'y' if len(stories) == 1 else 'ies', weight, budget,
+    limit = 'with no budget' if budget is None else 'of %d' % budget
+    return '%d stor%s, effort %d %s, in %d pull request%s and %d wave%s' % (
+        len(stories), 'y' if len(stories) == 1 else 'ies', weight, limit,
         len(groups), '' if len(groups) == 1 else 's', waves, '' if waves == 1 else 's')
 
 

@@ -10,12 +10,13 @@ from wf_core_select import HIERARCHY_CONTAINER_TYPES
 
 
 # ── Bulk set planning (bulk-execute) ─────────────────────────────────────────
-# `bulk-execute` builds a set of stories that fills an effort budget, as at
-# most two pull requests built one after the other. Its decisions are pure
-# enough to live here rather than in prose: which dependencies still block a
-# story that is being built alongside its own dependency, which stories fit
-# the budget together, how the set splits into pull requests, and what order
-# and which parallel waves each one has to be built in.
+# `bulk-execute` builds the stories a person named, or a set of stories that
+# fills an effort budget, as at most two pull requests built one after the
+# other. Its decisions are pure enough to live here rather than in prose:
+# which dependencies still block a story that is being built alongside its own
+# dependency, which stories go in the set together, how the set splits into
+# pull requests, and what order and which parallel waves each one has to be
+# built in.
 
 # The most stories `pick` offers from one Epic or Feature, and the default
 # trim of `plan_bulk_order`.
@@ -153,21 +154,22 @@ def parent_leaf_groups(root, repo=None):
     return groups, empty, foreign
 
 
-# ── a set that fills an effort budget, dependencies first (`plan-set`) ───────
+# ── a set of stories to build in one run, dependencies first (`plan-set`) ────
 # The rules that decide which stories are one run and in what order, for every
 # way a set is chosen: named stories, the open pool, the stories under a
-# container, and `execute` asking what a blocked story is waiting on. A set is
-# filled by priority until its effort budget is spent, whether or not the
-# stories are linked. A dependency never removes a story from a set on its own
-# account; it decides where in the order the story goes, and the story comes
-# with its whole prerequisite chain or not at all. Only a blocker this run
-# cannot build excludes a story outright, because then nothing in the set can
-# finish it.
+# container, and `execute` asking what a blocked story is waiting on. A set
+# the run chooses is filled by priority until its effort budget is spent,
+# whether or not the stories are linked. A set a person named has no budget:
+# it holds every named story this run can build. A dependency never removes a
+# story from a set on its own account; it decides where in the order the story
+# goes, and the story comes with its whole prerequisite chain or not at all.
+# Only a blocker this run cannot build excludes a story outright, because then
+# nothing in the set can finish it.
 
-# The effort a set may hold, and what each `Effort` value costs. A High story
-# leaves room for one Low story and nothing larger. An issue with no `Effort`
-# costs Medium, the same middle `_effort_rank` sorts it as: unestimated work is
-# unknown rather than large.
+# The effort a set the run chooses may hold, and what each `Effort` value
+# costs. A High story leaves room for one Low story and nothing larger. An
+# issue with no `Effort` costs Medium, the same middle `_effort_rank` sorts it
+# as: unestimated work is unknown rather than large.
 BULK_BUDGET = 7
 EFFORT_WEIGHTS = {'low': 1, 'medium': 2, 'high': 6}
 EFFORT_WEIGHT_DEFAULT = EFFORT_WEIGHTS['medium']
@@ -265,9 +267,9 @@ def split_groups(stories, max_groups=MAX_GROUPS):
 
 
 def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
-             within=None, max_groups=MAX_GROUPS):
-    """Choose a set of stories that fills an effort budget, and the pull
-    requests, order and waves to build it in.
+             within=None, max_groups=MAX_GROUPS, split=True):
+    """Choose a set of stories to build in one run, and the pull requests,
+    order and waves to build it in.
 
     `universe` is every story a run could take, `{number: {'blockers': [open
     blocker references] or None when the edges could not all be read,
@@ -284,9 +286,11 @@ def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
     only while the set still keeps two rules:
 
     - **Budget.** The `effort_weight` of every story, prerequisites included,
-      adds up to no more than `budget`.
+      adds up to no more than `budget`. None means no limit, which is how
+      `plan-set` plans the stories a person named.
     - **Groups.** `split_groups` can cut the set into at most `max_groups`
-      pull requests, none of them mixing modes.
+      pull requests, none of them mixing modes. This rule holds with or
+      without a budget.
 
     - **Named** (`seeds`): each named story, in the order given, plus every
       prerequisite it needs. A named story that breaks a rule, or waits on
@@ -301,9 +305,10 @@ def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
     `Priority` is not a rule. Stories are taken in `rank` order, so urgent work
     leads and a lower-priority story joins only when it still fits the budget.
 
-    `budget` None turns the two rules off and gives one group holding
-    every story, its `mode` None when it holds both, for a caller that wants
-    only the build order (`pick --issue` on a story that waits).
+    `split` False turns the groups rule off and gives one group holding every
+    story, its `mode` None when it holds both. With `budget` None it leaves
+    only the build order, for a caller that wants nothing else (`pick --issue`
+    on a story that waits).
 
     Returns `{'lead', 'selected', 'groups', 'excluded', 'weight', 'budget'}`.
     `groups` is a list of {'group' (from 1), 'mode', 'lead', 'stories',
@@ -311,12 +316,12 @@ def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
     by group, each in build order: a story always follows every story it
     waits on. Each entry carries `number`, `group`, `wave` (inside its group),
     `blocked_by` and `unblocks` (inside the set), `mode`, `weight` and `why`.
-    `weight` is the set's total.
+    `weight` is the set's total, and `budget` the limit it was held to, None
+    when there was none.
     """
     reasons = reasons or {}
     rank_index = {n: i for i, n in enumerate(rank)}
     seeds = [int(s) for s in (seeds or ())]
-    limited = budget is not None
     excluded = {}
     verdicts = {}
 
@@ -371,9 +376,9 @@ def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
                 for n in numbers]
 
     def groups_of(numbers):
-        if limited:
+        if split:
             return split_groups(as_stories(numbers), max_groups)
-        # No rules: one group in build order, whatever modes it holds, so a
+        # No split: one group in build order, whatever modes it holds, so a
         # prerequisite chain that crosses modes both ways still has an order.
         modes = {universe[n].get('mode') or 'feature' for n in numbers}
         return ([{'mode': modes.pop() if len(modes) == 1 else None,
@@ -381,10 +386,8 @@ def plan_set(universe, rank, seeds=None, budget=BULK_BUDGET, reasons=None,
 
     def breaks_rule(numbers):
         """Which rule a candidate set breaks, in words, or None."""
-        if not limited:
-            return None
         total = sum(weight(n) for n in numbers)
-        if total > budget:
+        if budget is not None and total > budget:
             return ('its Effort, with its prerequisites, takes the set to %d '
                     'against a budget of %d' % (total, budget))
         return groups_of(numbers)[1]

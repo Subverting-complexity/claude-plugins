@@ -31,8 +31,8 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_pick_select.py` | The claim and validate walk, the judged pool, one auto-pick round, the prerequisite redirect, the `Stage` writes on issues passed over | 367 |
 | `wf_pick_tree.py` | The sub-issue tree under an Epic or Feature, one named issue checked as a pick candidate, and the reset of an issue whose pull request was closed without merging | 245 |
 | `wf_pick_candidates.py` | `candidates`, including `--parent` | 271 |
-| `wf_plan.py` | Planning and claiming a bulk set and its groups, `plan-set`, `drop-story`, `drop-group`, `bulk-mark` | 538 |
-| `wf_bulk_build.py` | Scheduling a group's bulk wave from the plan and integrating parallel builders' branches, `bulk-schedule`, `bulk-integrate` | 234 |
+| `wf_plan.py` | Planning and claiming a bulk set and its groups, `plan-set`, `drop-story`, `drop-group`, `bulk-mark` | 607 |
+| `wf_bulk_build.py` | Scheduling a group's bulk wave from the plan and integrating parallel builders' branches, `bulk-schedule`, `bulk-integrate` | 235 |
 | `wf_post_merge.py` | Closing finished containers, batched settle reads and writes, the release notes and release labels of a settled issue, `post-merge`, `settle-merged` | 889 |
 | `wf_review.py` | PR pools and review labels, the label read with colours and descriptions, the area and release label writes, `update-next`, `review-next`, `review-finish`, `labels-ensure`, `sibling-pr`, `handoff` | 647 |
 | `wf_issue_apply.py` | `issue-apply`, including the `area` key that writes an issue's 1 area label, and its REST route where GraphQL is blocked | 1068 |
@@ -53,7 +53,7 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_core_select.py` | Candidate filter and sort, native type filtering, backlog mode | 308 |
 | `wf_core_pool.py` | The verdict on every open issue in the pool, waiting work, inherited priority and work mode | 577 |
 | `wf_core_refs.py` | Parent parsing, closing references, branch names, dependency edges, unblock verdicts | 390 |
-| `wf_core_bulk.py` | Filling a bulk set's effort budget, splitting it into groups, ordering each into waves | 484 |
+| `wf_core_bulk.py` | Choosing a bulk set, within an effort budget where one applies, splitting it into groups, ordering each into waves | 479 |
 | `wf_core_claims.py` | Sibling PRs that would duplicate a claim, claim reaping | 110 |
 | `wf_core_spec.py` | The parent types an issue may have, spec validation with the `area` key, value shaping and batching | 720 |
 | `wf_core_audit.py` | What an existing issue is missing or contradicts | 432 |
@@ -63,7 +63,7 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_core_preflight.py` | Config sections, label and field drift, instruction files | 584 |
 | `wf_core_repair.py` | File-level checks, what `--fix` may repair, editing `ClaudeProject.md` | 559 |
 | `wf_core_scratch.py` | Which `.claude/` files are run scratch, the managed `info/exclude` block | 80 |
-| `wf_core_schedule.py` | Reading `.claude/plan.md`, a bulk set record by group, which stories in a wave share files, parallel batches | 210 |
+| `wf_core_schedule.py` | Reading `.claude/plan.md`, a bulk set record by group, which stories in a wave share files, parallel batches | 216 |
 | `wf_core_steps.py` | Exit cleanup's review reconcile, the tree's porcelain, PR body checks, the current milestone, the compact pick result, abandoned PRs, the review picker's moved-head tier | 316 |
 | `wf_core_worktrees.py` | Reading `git worktree list`, which worktrees a sweep covers, and the verdict on each | 134 |
 | `wf_quota.py` | `quota`: the personal settings file at `~/.claude/synergy/quota.json`, `--save` to write it, the flags that override it, the stored reading from the start of each day, and the printed decision | 145 |
@@ -101,13 +101,14 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" pick --issue 42 --checkout
 # List the pool without claiming anything
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" candidates --limit 0
 
-# …or plan a bulk set: the stories that fill an effort budget, split into at
-# most --max-groups pull requests, blockers first, from the pool, named stories
-# (--issue) or an Epic or Feature (--parent); --claim claims, assigns and sets
-# In Progress for every story in it
+# …or plan a bulk set: every named story (--issue), or the stories that fill an
+# effort budget, from the pool or an Epic or Feature (--parent), split into at
+# most --max-groups pull requests, blockers first; --claim claims, assigns and
+# sets In Progress for every story in it
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --parent 42 --max-groups 2 --claim
 
-# Split one group's next waves into batches that share no planned file
+# Split one group's next waves into batches of at most 7 stories that share no
+# planned file
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" bulk-schedule --group 1
 
 # Cherry-pick a wave's parallel builder branches onto the group's branch, push once
@@ -755,7 +756,7 @@ The pool is ordered by `Priority`, then `Effort`, then issue number. `--mode` an
 
 `pick --issue N` on an issue with open blockers does not refuse it when this run can build them. It plans the chain (`wf_core.plan_set`), sets N to `Blocked`, claims the first prerequisite that is ready, and returns it with `prerequisite_for` (`number`, `title`, `build_order`). Only a blocker nobody here may build ends the pick, with `all-blocked` and a reason naming it. A pick with `--sibling` is never redirected, because a bulk claim must take exactly the story it names.
 
-`plan-set` does the same for a bulk run. Its universe is every pool story plus every waiting story (blank, `Backlog` or `Blocked`, code work, unassigned, unclaimed, its edges fully read); a `Blocked` story whose blockers have all closed counts as ready and is listed in `released`. A blocker in another repository is kept as `owner/name#N`: open, it excludes the story; closed, it is satisfied. `--mode` and `--max-effort` never hold back a prerequisite a code agent may build. A `Parked` prerequisite is taken only when a person named the story that waits on it. Every story comes with its whole prerequisite chain or not at all, and only while the set keeps two rules (`wf_core.plan_set`): its `Effort` adds up to no more than `BULK_BUDGET` (7, with Low 1, Medium 2, High 6 and an unset value costing Medium); and `split_groups` can cut it on the feature/maintenance boundary into at most `--max-groups` groups (1 or 2), a group holding a prerequisite first. Named (`--issue`, repeatable): each named story plus the prerequisites it needs, and one that breaks a rule is in `excluded` with the rule. `--parent N`: the stories under N, and a prerequisite outside N still joins; `candidates --parent N` returns the same set without claiming. Neither: the pool in rank order, linked or not, a story joining a started group before one that would start a second. `groups` lists each group's `mode`, `lead`, `stories` and `waves`, so no story shares a wave with anything it waits on. With `--claim` it takes every claim ref at once, drops a story claimed away, blocked or resolved together with everything waiting on it, then assigns in one mutation and writes `Stage` in another, and records the set in `.claude/bulk-set.json` with a `branch` per group. `drop-story` returns a story and its unbuilt dependents to the pool, `drop-group` a whole unbuilt group, and `bulk-mark --group G` records the group's branch and each story built. A `bulk-set.json` written before groups existed is read as one group.
+`plan-set` does the same for a bulk run. Its universe is every pool story plus every waiting story (blank, `Backlog` or `Blocked`, code work, unassigned, unclaimed, its edges fully read); a `Blocked` story whose blockers have all closed counts as ready and is listed in `released`. A blocker in another repository is kept as `owner/name#N`: open, it excludes the story; closed, it is satisfied. `--mode` and `--max-effort` never hold back a prerequisite a code agent may build. A `Parked` prerequisite is taken only when a person named the story that waits on it. Every story comes with its whole prerequisite chain or not at all, and only while the set keeps two rules (`wf_core.plan_set`): its `Effort` adds up to no more than `BULK_BUDGET` (7, with Low 1, Medium 2, High 6 and an unset value costing Medium), unless the stories were named; and `split_groups` can cut it on the feature/maintenance boundary into at most `--max-groups` groups (1 or 2), a group holding a prerequisite first. Named (`--issue`, repeatable): each named story plus the prerequisites it needs, with no effort budget (`budget` is `null`), and one that breaks the groups rule is in `excluded` with the rule. `--within-budget` holds named stories to the budget too, which is how `orchestrate` sizes a round over a list and how a claim repeats a plan read from the open pool. `--parent N`: the stories under N, and a prerequisite outside N still joins; `candidates --parent N` returns the same set without claiming. Neither: the pool in rank order, linked or not, a story joining a started group before one that would start a second. `groups` lists each group's `mode`, `lead`, `stories` and `waves`, so no story shares a wave with anything it waits on. With `--claim` it takes every claim ref at once, drops a story claimed away, blocked or resolved together with everything waiting on it, then assigns in one mutation and writes `Stage` in another, and records the set in `.claude/bulk-set.json` with a `branch` per group. `drop-story` returns a story and its unbuilt dependents to the pool, `drop-group` a whole unbuilt group, and `bulk-mark --group G` records the group's branch and each story built. A `bulk-set.json` written before groups existed is read as one group.
 
 ## Scope / deferrals
 

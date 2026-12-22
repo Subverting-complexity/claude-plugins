@@ -220,18 +220,50 @@ class TestBudgetAndGroups(unittest.TestCase):
         self.assertIsNone(groups)
         self.assertIn('each wait on the other', reason)
 
-    def test_no_budget_turns_the_rules_off(self):
-        universe = {1: story([2], effort='High', priority='Urgent'),
-                    2: story(effort='High', priority='Low')}
-        plan = wf_core.plan_set(universe, [1, 2], seeds=[1], budget=None)
-        self.assertEqual(numbers(plan), [2, 1])
+    def test_with_no_budget_every_named_story_is_taken(self):
+        """One High and three Medium cost 12. The weight is still reported,
+        against no limit."""
+        universe = {1: story(effort='High'), 2: story(effort='Medium'),
+                    3: story(effort='Medium'), 4: story(effort='Medium')}
+        plan = wf_core.plan_set(universe, [1, 2, 3, 4], seeds=[1, 2, 3, 4], budget=None)
+        self.assertEqual(numbers(plan), [1, 2, 3, 4])
+        self.assertEqual(plan['excluded'], [])
+        self.assertEqual((plan['weight'], plan['budget']), (12, None))
 
-    def test_no_budget_orders_a_chain_that_crosses_modes_both_ways(self):
-        """`pick --issue` plans with no budget: a feature waiting on a bug
-        waiting on a feature still gets an order, in one group."""
+    def test_with_no_budget_the_prerequisites_of_a_named_story_come_too(self):
+        universe = {1: story([2], effort='High', priority='Urgent'),
+                    2: story([3], effort='High', priority='Low'),
+                    3: story(effort='High', priority='Low')}
+        plan = wf_core.plan_set(universe, [1, 2, 3], seeds=[1], budget=None)
+        self.assertEqual(numbers(plan), [3, 2, 1])
+        self.assertEqual(waves(plan), [[[3], [2], [1]]])
+
+    def test_with_no_budget_the_modes_still_split_into_groups(self):
+        universe = {1: story(effort='High', mode='feature'),
+                    2: story(effort='High', mode='maintenance'),
+                    3: story(effort='High', mode='feature')}
+        plan = wf_core.plan_set(universe, [1, 2, 3], seeds=[1, 2, 3], budget=None)
+        self.assertEqual([(g['mode'], g['stories']) for g in plan['groups']],
+                         [('feature', [1, 3]), ('maintenance', [2])])
+        plan = wf_core.plan_set(universe, [1, 2, 3], seeds=[1, 2, 3], budget=None,
+                                max_groups=1)
+        self.assertEqual(numbers(plan), [1, 3])
+        self.assertIn('one pull request', plan['excluded'][0]['reason'])
+
+    def test_with_no_budget_a_chain_that_no_split_can_order_is_left_out(self):
         universe = {10: story([20], mode='feature'), 20: story([30], mode='maintenance'),
                     30: story(mode='feature')}
         plan = wf_core.plan_set(universe, [10, 20, 30], seeds=[10], budget=None)
+        self.assertEqual(numbers(plan), [])
+        self.assertIn('each wait on the other', plan['excluded'][0]['reason'])
+
+    def test_no_split_orders_a_chain_that_crosses_modes_both_ways(self):
+        """`pick --issue` plans with no budget and no split: a feature waiting
+        on a bug waiting on a feature still gets an order, in one group."""
+        universe = {10: story([20], mode='feature'), 20: story([30], mode='maintenance'),
+                    30: story(mode='feature')}
+        plan = wf_core.plan_set(universe, [10, 20, 30], seeds=[10], budget=None,
+                                split=False)
         self.assertEqual(numbers(plan), [30, 20, 10])
         self.assertEqual([(g['mode'], g['stories']) for g in plan['groups']],
                          [(None, [30, 20, 10])])

@@ -102,7 +102,7 @@ class TestPlanSet(Harness):
             code, payload = capture(['plan-set'])
         self.assertEqual(code, wf.EXIT_OK)
         self.assertFalse(payload['claimed'])
-        # All three fit a budget of 7 (unestimated stories cost Medium).
+        # The open pool: all three fit a budget of 7 (unestimated cost Medium).
         self.assertEqual([s['number'] for s in payload['stories']], [1, 2, 3])
         self.assertEqual(payload['groups'][0]['waves'], [[1, 3], [2]])
         self.assertEqual(payload['stories'][1]['blocked_by'], [1])
@@ -196,7 +196,7 @@ class TestPlanSet(Harness):
             self.assertEqual(code, wf.EXIT_OK)
             self.assertEqual([g['stories'] for g in payload['groups']], expected)
 
-    def _claim(self, issues, outcomes):
+    def _claim(self, issues, outcomes, argv=()):
         mutation = json.dumps({'data': {'a%d' % i['number']: {'assignable': {'id': i['id']}}
                                         for i in issues}})
         with self.pool(issues, {}), \
@@ -210,8 +210,25 @@ class TestPlanSet(Harness):
                 mock.patch.object(wf, 'gh_graphql',
                                   return_value=(True, {'viewer': {'id': 'U_1'}}, '')), \
                 mock.patch.object(wf, '_graphql_json', return_value=(0, mutation, '')):
-            code, payload = capture(['plan-set', '--claim'])
+            code, payload = capture(['plan-set', '--claim'] + list(argv))
         return code, payload, release, stages
+
+    def test_a_claim_of_many_named_stories_takes_all_and_records_no_budget(self):
+        issues = [issue(n) for n in range(1, 13)]
+        named = [a for n in range(1, 13) for a in ('--issue', str(n))]
+        code, payload, _, _ = self._claim(
+            issues, {'issue-%d' % n: 'won' for n in range(1, 13)}, named)
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(len(payload['stories']), 12)
+        self.assertEqual((payload['weight'], payload['budget']), (24, None))
+        self.assertIn('effort 24 with no budget', payload['reason'])
+        record = self.bulk_set()
+        self.assertEqual(len(record['stories']), 12)
+        self.assertIsNone(record['budget'])
+
+    def test_a_claim_of_a_chosen_set_records_its_budget(self):
+        self._claim([issue(1)], {'issue-1': 'won'})
+        self.assertEqual(self.bulk_set()['budget'], 7)
 
     def test_claiming_records_the_set_and_writes_every_stage_in_one_call(self):
         issues = [issue(1), issue(2, stage='Blocked', blockers=[1])]
@@ -413,6 +430,108 @@ class TestSelectionAcrossFilters(Harness):
         self.assertNotIn('nearby', payload)
 
 
+class TestTheBudgetAndWhoChose(Harness):
+    """The effort budget holds for a set the run chooses, never for the
+    stories a person named, unless `--within-budget` asks for it."""
+
+    EFFORT = {1: 'High', 2: 'Medium', 3: 'Medium', 4: 'Medium'}
+    NAMED = ['--issue', '1', '--issue', '2', '--issue', '3', '--issue', '4']
+
+    def _plan(self, argv, issues=None, effort=None, bugs=(), human=()):
+        issues = issues or [issue(n) for n in self.EFFORT]
+        the_facets = facets(issues, {})
+        the_facets['effort'] = effort or self.EFFORT
+        for i in issues:
+            if i['number'] in bugs:
+                i['type'] = the_facets['types'][i['number']] = 'Bug'
+        for n in human:
+            the_facets['ownership'][n] = 'Human'
+        with mock.patch.object(wf, 'read_pool', return_value=(True, issues, '', set())), \
+                mock.patch.object(wf, 'load_issue_facets', return_value=the_facets):
+            return capture(['plan-set'] + list(argv))
+
+    @staticmethod
+    def _numbers(payload):
+        return [s['number'] for s in payload['stories']]
+
+    def test_every_named_story_is_taken_whatever_the_effort_adds_up_to(self):
+        code, payload = self._plan(self.NAMED + ['--max-groups', '2'])
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(self._numbers(payload), [1, 2, 3, 4])
+        self.assertEqual(payload['excluded'], [])
+        self.assertEqual((payload['weight'], payload['budget']), (12, None))
+        self.assertEqual(payload['reason'], '4 stories, effort 12 with no budget, '
+                                            'in 1 pull request and 1 wave')
+
+    def test_the_prerequisites_of_a_named_story_are_taken_over_the_budget(self):
+        issues = [issue(1), issue(2, blockers=[1]), issue(3, blockers=[2])]
+        code, payload = self._plan(['--issue', '3'], issues,
+                                   {1: 'High', 2: 'High', 3: 'High'})
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(self._numbers(payload), [1, 2, 3])
+        self.assertEqual(payload['groups'][0]['waves'], [[1], [2], [3]])
+
+    def test_named_stories_over_the_budget_still_split_by_mode(self):
+        code, payload = self._plan(self.NAMED, bugs=(2, 4))
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual([(g['mode'], g['stories']) for g in payload['groups']],
+                         [('feature', [1, 3]), ('maintenance', [2, 4])])
+        _, one = self._plan(self.NAMED + ['--max-groups', '1'], bugs=(2, 4))
+        self.assertEqual(self._numbers(one), [1, 3])
+        self.assertEqual([e['number'] for e in one['excluded']], [2, 4])
+
+    def test_a_named_story_a_person_owns_is_still_left_out(self):
+        _, payload = self._plan(self.NAMED, human=(3,))
+        self.assertEqual(self._numbers(payload), [1, 2, 4])
+        self.assertIn('Human', payload['excluded'][0]['reason'])
+
+    def test_the_open_pool_still_stops_at_the_budget(self):
+        """Smaller stories rank first within one priority, so the High one is
+        what does not fit."""
+        for argv in ([], ['--within-budget']):
+            with self.subTest(argv=argv):
+                code, payload = self._plan(argv)
+                self.assertEqual(code, wf.EXIT_OK)
+                self.assertEqual(self._numbers(payload), [2, 3, 4])
+                self.assertEqual((payload['weight'], payload['budget']), (6, 7))
+                self.assertIn('effort 6 of 7', payload['reason'])
+
+    def test_a_parent_still_stops_at_the_budget(self):
+        def node(number, type_name, children=()):
+            return {'number': number, 'title': '', 'state': 'OPEN', 'type': type_name,
+                    'repo': 'acme/widgets', 'unread': 0, 'children': list(children)}
+
+        tree = node(9, 'Feature', [node(n, 'User Story') for n in self.EFFORT])
+        with mock.patch.object(wf, 'fetch_container_tree', return_value=(True, tree, '')):
+            code, payload = self._plan(['--parent', '9'])
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(self._numbers(payload), [2, 3, 4])
+        self.assertEqual(payload['budget'], 7)
+        self.assertEqual([e['number'] for e in payload['excluded']], [1])
+
+    def test_within_budget_keeps_a_round_over_a_list_its_size(self):
+        """What `orchestrate` passes: the set 22.2.0 chose for the same list."""
+        code, payload = self._plan(self.NAMED + ['--within-budget'])
+        self.assertEqual(code, wf.EXIT_OK)
+        self.assertEqual(self._numbers(payload), [1])
+        self.assertEqual((payload['weight'], payload['budget']), (6, 7))
+        self.assertEqual([e['number'] for e in payload['excluded']], [2, 3, 4])
+        for entry in payload['excluded']:
+            self.assertIn('against a budget of 7', entry['reason'])
+
+    def test_orchestrate_and_bulk_execute_pass_the_flag_on(self):
+        """The round size rests on two instruction files naming the flag."""
+        skills = os.path.join(os.path.dirname(__file__), '..', 'synergy', 'skills')
+        for path, phrase in (
+                ('orchestrate/SKILL.md', 'shows as `waiting`, and `--within-budget`'),
+                ('bulk-execute/SKILL.md', '- name: within-budget'),
+                ('bulk-execute/references/set-selection.md',
+                 'Add `--within-budget` only when this run was given it')):
+            with self.subTest(path=path), \
+                    open(os.path.join(skills, *path.split('/')), encoding='utf-8') as fh:
+                self.assertIn(phrase, fh.read())
+
+
 class TestDropAndMark(Harness):
 
     def write(self, stories):
@@ -596,7 +715,7 @@ class TestPickBuildsThePrerequisite(Harness):
         """A story waiting on a bug that waits on another story: the pick
         claims the first link and reports the whole order. `prerequisite_pick`
         plans with no budget and no work modes, so the cross-mode case itself
-        is `test_no_budget_orders_a_chain_that_crosses_modes_both_ways` in
+        is `test_no_split_orders_a_chain_that_crosses_modes_both_ways` in
         `test_dependency_plan.py`."""
         issues = [issue(10, blockers=[20]), issue(20, blockers=[30]), issue(30)]
         issues[1]['type'] = 'Bug'

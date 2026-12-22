@@ -18,7 +18,7 @@ Write it to `.claude/pr-body.md` with the Write tool, never as a shell argument.
 ## Test plan
 ```
 
-1. **`## Summary`** — two or three sentences on what the stories do, and on their shared thread when they have one; unlinked stories that fit one budget are said to be so. This is the paragraph that makes the diff readable, and it is the one most worth writing carefully.
+1. **`## Summary`** — two or three sentences on what the stories do, and on their shared thread when they have one; unlinked stories are said to be so. This is the paragraph that makes the diff readable, and it is the one most worth writing carefully.
 2. **`## Stories`** — a table, each row giving the issue **number and title** together, plus one line on what it asked for. Never a bare list of numbers: a reader should not have to open three issues to find out what the pull request does.
 3. **`## Changes`** — a `###` sub-section per story, in build order, saying what was implemented and which acceptance criteria it answers.
 4. **`## Test plan`** — how to verify the change, with the per-story steps kept distinguishable so a tester can check each story separately.

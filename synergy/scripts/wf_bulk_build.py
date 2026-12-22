@@ -226,7 +226,8 @@ def cmd_bulk_integrate(args):
     if conflicted or missing or empty:
         emit('partial', EXIT_PARTIAL,
              reason='%d integrated, %d conflicted, %d missing, %d empty; rebuild '
-                    'the rest serially' % (len(integrated), len(conflicted),
+                    "this batch's stories serially, and build a later batch's as "
+                    'planned' % (len(integrated), len(conflicted),
                                            len(missing), len(empty)), **payload)
     emit('ok', EXIT_OK, reason='integrated %d stor%s from wave %d'
                                % (len(integrated),
