@@ -32,7 +32,7 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_pick_tree.py` | The sub-issue tree under an Epic or Feature, one named issue checked as a pick candidate, and the reset of an issue whose pull request was closed without merging | 245 |
 | `wf_pick_candidates.py` | `candidates`, including `--parent` | 271 |
 | `wf_plan.py` | Planning and claiming a bulk set and its groups, `plan-set`, `drop-story`, `drop-group`, `bulk-mark` | 607 |
-| `wf_bulk_build.py` | Scheduling a group's bulk wave from the plan and integrating parallel builders' branches, `bulk-schedule`, `bulk-integrate` | 234 |
+| `wf_bulk_build.py` | Scheduling a group's bulk wave from the plan and integrating parallel builders' branches, `bulk-schedule`, `bulk-integrate` | 235 |
 | `wf_post_merge.py` | Closing finished containers, batched settle reads and writes, the release notes and release labels of a settled issue, `post-merge`, `settle-merged` | 889 |
 | `wf_review.py` | PR pools and review labels, the label read with colours and descriptions, the area and release label writes, `update-next`, `review-next`, `review-finish`, `labels-ensure`, `sibling-pr`, `handoff` | 647 |
 | `wf_issue_apply.py` | `issue-apply`, including the `area` key that writes an issue's 1 area label, and its REST route where GraphQL is blocked | 1068 |

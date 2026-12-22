@@ -286,6 +286,7 @@ class TestIntegrate(unittest.TestCase):
         self.assertEqual((code, out['status']), (24, 'partial'), out)
         self.assertEqual([e['number'] for e in out['integrated']], [1])
         self.assertEqual([e['number'] for e in out['missing']], [2])
+        self.assertIn("build a later batch's as planned", out['reason'])
         self.builder(2, [('b.txt', 'b\n')])
         code, out = capture(['bulk-integrate', '--wave', '0'])
         self.assertEqual((code, out['status']), (0, 'ok'), out)
