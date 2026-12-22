@@ -49,6 +49,14 @@ class TestSchedule(unittest.TestCase):
         self.assertEqual(waves[0]['overlaps'], [])
         self.assertEqual(nxt, 0)
 
+    def test_a_batch_never_holds_more_than_the_parallel_limit(self):
+        """A set of named stories has no size limit; the builders started at
+        once do."""
+        wave = list(range(1, 18))
+        waves, _, _ = wf_core.schedule_waves([wave], {n: ['%d.py' % n] for n in wave})
+        self.assertEqual(waves[0]['batches'],
+                         [wave[:7], wave[7:14], wave[14:]])
+
     def test_stories_sharing_a_file_go_in_different_batches(self):
         waves, _, _ = wf_core.schedule_waves(
             [[10, 11, 12]], {10: ['src/x.ts', 'a.ts'], 11: ['src/x.ts'], 12: ['c.ts']})
@@ -270,6 +278,19 @@ class TestIntegrate(unittest.TestCase):
         self.assertTrue(all(s['built'] for s in self.bulk_set()['stories']))
         tree = self.git(self.clone, 'ls-tree', '--name-only', 'origin/%s' % self.BRANCH)
         self.assertEqual(set(tree.split()), {'base.txt', 'a.txt', 'a2.txt', 'b.txt'})
+
+    def test_a_wave_of_two_batches_is_integrated_one_batch_at_a_time(self):
+        self.write_set([1, 2])
+        self.builder(1, [('a.txt', 'a\n')])
+        code, out = capture(['bulk-integrate', '--wave', '0'])
+        self.assertEqual((code, out['status']), (24, 'partial'), out)
+        self.assertEqual([e['number'] for e in out['integrated']], [1])
+        self.assertEqual([e['number'] for e in out['missing']], [2])
+        self.builder(2, [('b.txt', 'b\n')])
+        code, out = capture(['bulk-integrate', '--wave', '0'])
+        self.assertEqual((code, out['status']), (0, 'ok'), out)
+        self.assertEqual([e['number'] for e in out['integrated']], [2])
+        self.assertEqual(out['remaining'], [])
 
     def test_a_conflicting_builder_is_aborted_and_left_unbuilt(self):
         self.write_set([1, 2])

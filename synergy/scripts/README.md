@@ -63,7 +63,7 @@ Code is split by concern into flat modules in this directory. Two rules hold the
 | `wf_core_preflight.py` | Config sections, label and field drift, instruction files | 584 |
 | `wf_core_repair.py` | File-level checks, what `--fix` may repair, editing `ClaudeProject.md` | 559 |
 | `wf_core_scratch.py` | Which `.claude/` files are run scratch, the managed `info/exclude` block | 80 |
-| `wf_core_schedule.py` | Reading `.claude/plan.md`, a bulk set record by group, which stories in a wave share files, parallel batches | 210 |
+| `wf_core_schedule.py` | Reading `.claude/plan.md`, a bulk set record by group, which stories in a wave share files, parallel batches | 216 |
 | `wf_core_steps.py` | Exit cleanup's review reconcile, the tree's porcelain, PR body checks, the current milestone, the compact pick result, abandoned PRs, the review picker's moved-head tier | 316 |
 | `wf_core_worktrees.py` | Reading `git worktree list`, which worktrees a sweep covers, and the verdict on each | 134 |
 | `wf_quota.py` | `quota`: the personal settings file at `~/.claude/synergy/quota.json`, `--save` to write it, the flags that override it, the stored reading from the start of each day, and the printed decision | 145 |
@@ -107,7 +107,8 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" candidates --limit 0
 # sets In Progress for every story in it
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" plan-set --parent 42 --max-groups 2 --claim
 
-# Split one group's next waves into batches that share no planned file
+# Split one group's next waves into batches of at most 7 stories that share no
+# planned file
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" bulk-schedule --group 1
 
 # Cherry-pick a wave's parallel builder branches onto the group's branch, push once

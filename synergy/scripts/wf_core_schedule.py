@@ -21,6 +21,10 @@ _TASK = re.compile(r'^\s*[-*+]\s+\[[ xX]\]\s+(.*)$')
 _PATH_CHARS = re.compile(r'^[\w.\-/@+~]+$')
 _TRAILING = '.,;:)]}\'"'
 
+# The most stories in one batch. Each is a builder with its own worktree and
+# test run, all started at once, and a set of named stories has no size limit.
+MAX_PARALLEL = 7
+
 
 def normalise_plan_path(text):
     """A plan path as one comparable spelling, or '' when nothing is left.
@@ -153,8 +157,9 @@ def schedule_waves(waves, files_by_story, shared=(), built=()):
     Shared files do not conflict, because the orchestrator writes them first,
     with the first story that needs them, before any batch runs in parallel.
     Batches are formed greedily in build order: each story joins the first
-    batch holding nothing it conflicts with. Batches run one after another;
-    the stories inside one run in parallel.
+    batch that holds nothing it conflicts with and fewer than `MAX_PARALLEL`
+    stories. Batches run one after another; the stories inside one run in
+    parallel.
 
     Returns (waves_out, next_wave, shared_out). Each wave entry is
     {index, stories, batches, parallel, overlaps, unplanned}; `next_wave` is
@@ -185,7 +190,8 @@ def schedule_waves(waves, files_by_story, shared=(), built=()):
         batches = []
         for n in stories:
             for batch in batches:
-                if not any(conflicts(n, m) for m in batch):
+                if len(batch) < MAX_PARALLEL and not any(
+                        conflicts(n, m) for m in batch):
                     batch.append(n)
                     break
             else:

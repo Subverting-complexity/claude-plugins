@@ -230,7 +230,7 @@ def merged_pr_closing(cfg, number):
         ' repository(owner:$owner,name:$repo){'
         ' pullRequests(states:MERGED, first:100,'
         ' orderBy:{field:CREATED_AT, direction:DESC}){'
-        ' nodes { number closingIssuesReferences(first:10){ nodes { number } } } } } }'
+        ' nodes { number closingIssuesReferences(first:100){ nodes { number } } } } } }'
     )
     if graphql_blocked():
         return wf_rest.rest_merged_pr_closing(cfg, number)

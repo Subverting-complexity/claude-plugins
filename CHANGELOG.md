@@ -10,6 +10,7 @@ update appears to do nothing.
 
 - `/synergy:bulk-execute 41 43 47` now builds every story you name that can be built, with its open prerequisites, however much effort they add up to. Before 22.3.0 the effort budget of 7 also applied to named stories, so 1 High and 3 Medium stories became a run of 1 story.
 - A run is no longer cut for its size when you named the stories. The 6-hour timeout, the API quota and a red quality gate still stop it, and a run that cannot start an agent still stops when its context is nearly full.
+- A larger set stays safe to build. `wf bulk-schedule` puts at most 7 stories in one parallel batch, and `wf sibling-pr` and the merged pull request check read up to 100 closing issues of a pull request, where they read 10.
 - The budget stays where the run chooses the stories: the open pool, and `--parent`. Every other rule stays, including the split between feature and maintenance pull requests.
 - `wf plan-set --issue` returns `budget` as `null`, and its `reason` says there was no budget. The new `--within-budget` flag, on `wf plan-set` and on `/synergy:bulk-execute`, holds named stories to the budget. `/synergy:orchestrate` passes it for a list of stories, so its rounds keep their size.
 

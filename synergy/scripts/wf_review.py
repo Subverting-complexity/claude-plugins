@@ -517,7 +517,7 @@ SIBLING_PR_QUERY = (
     ' orderBy:{field:CREATED_AT, direction:ASC}){'
     ' nodes { number title url headRefName isDraft'
     ' labels(first:20){ nodes { name } }'
-    ' closingIssuesReferences(first:10){ nodes { number } } } } } }'
+    ' closingIssuesReferences(first:100){ nodes { number } } } } } }'
 )
 
 
