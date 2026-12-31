@@ -36,8 +36,15 @@ def hook_event(tool, tool_input, cwd='.'):
 class TestAttribution(unittest.TestCase):
     """A commit, pull request or comment must not say an AI wrote it."""
 
+    def setUp(self):
+        # A repository with no ClaudeProject.md, so the default applies and
+        # this repository's own `ai-attribution` setting cannot change it.
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        project(self.root, heading=None)
+
     def denied(self, tool, tool_input):
-        out = evaluate(hook_event(tool, tool_input))
+        out = evaluate(hook_event(tool, tool_input, self.root))
         return out and out['hookSpecificOutput']['permissionDecision']
 
     def test_a_commit_with_a_trailer_is_denied(self):
@@ -81,7 +88,8 @@ class TestAttribution(unittest.TestCase):
             'mcp__github__get_pull_request', {'body': 'Co-Authored-By: Claude'}))
 
     def test_the_reason_tells_the_run_what_to_do(self):
-        out = evaluate(hook_event('Bash', {'command': COMMIT}))['hookSpecificOutput']
+        out = evaluate(hook_event('Bash', {'command': COMMIT}, self.root))[
+            'hookSpecificOutput']
         self.assertIn('Remove the line', out['permissionDecisionReason'])
 
     def test_a_call_that_cannot_be_read_passes(self):
