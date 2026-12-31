@@ -92,6 +92,9 @@ def attribution(tool_name, tool_input):
 
 # The values the `ai-attribution` row accepts.
 ACCEPTED = ('allowed', 'blocked')
+# Only ASCII white space is trimmed, as the bash hook trims it, so a
+# non-breaking space after a value makes both read it as a bad value.
+BLANK = ' \t\r\n\f\v'
 SETTING_HEADING = re.compile(
     r'^(#{1,6})\s*AI Attribution\s*(?:\(.*\))?\s*$', re.I | re.M)
 
@@ -123,10 +126,11 @@ def setting_value(text):
     rest = text[heading.end():]
     stop = re.search(r'^#{1,%d}\s' % len(heading.group(1)), rest, re.M)
     for line in (rest[:stop.start()] if stop else rest).splitlines():
-        line = line.strip()
+        line = line.strip(BLANK)
         if not line.startswith('|'):
             continue
-        cells = [c.strip().strip('`').strip() for c in line.split('|')[1:]]
+        cells = [c.strip(BLANK).strip('`').strip(BLANK)
+                 for c in line.split('|')[1:]]
         if len(cells) >= 2 and cells[0].lower() == 'ai-attribution':
             return cells[1]
     return None

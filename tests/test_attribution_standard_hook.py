@@ -106,6 +106,25 @@ class TestAttributionStandard(unittest.TestCase):
                 allowed = project_setting(root)[0] == 'allowed'
                 self.assertEqual(self.run_hook(root) == '', allowed)
 
+    def test_the_hook_and_the_guard_agree_on_the_row_layout(self):
+        rows = {
+            'indented with spaces': ('  | ai-attribution | allowed |', True),
+            'indented with a tab': ('\t| ai-attribution | allowed |', True),
+            'no spaces': ('|ai-attribution|allowed|', True),
+            'a non-breaking space after the value':
+                ('| ai-attribution | allowed\u00a0|', False),
+        }
+        for name, (row, expected) in rows.items():
+            with self.subTest(layout=name), tempfile.TemporaryDirectory() as root:
+                project(root)
+                with open(os.path.join(root, 'ClaudeProject.md'), 'w',
+                          encoding='utf-8', newline='\n') as f:
+                    f.write('# Project\n\n## AI Attribution\n\n'
+                            '| Setting | Value |\n| --- | --- |\n%s\n' % row)
+                allowed = project_setting(root)[0] == 'allowed'
+                self.assertEqual(allowed, expected)
+                self.assertEqual(self.run_hook(root) == '', expected)
+
 
 if __name__ == '__main__':
     unittest.main()

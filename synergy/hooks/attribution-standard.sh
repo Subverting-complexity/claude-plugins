@@ -59,6 +59,8 @@ if [ -n "$root" ] && [ -f "$file" ]; then
     level=
     while IFS= read -r line || [ -n "$line" ]; do
         line=${line%$'\r'}
+        # A row may be indented, as the guard reads it.
+        line=${line#"${line%%[!$' \t']*}"}
         if [ -n "$level" ]; then
             if [[ $line =~ $any_heading_re ]] && [ "${#BASH_REMATCH[1]}" -le "$level" ]; then
                 break
