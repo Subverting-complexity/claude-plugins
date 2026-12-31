@@ -61,6 +61,7 @@ For anything not auto-detected, ask the user, showing the detected or suggested 
 - **Refinement skill**: which skill to use when a story is too thin to implement. Default: `feature-discovery` (runs the `grill` interview, then writes the fuller spec and acceptance criteria). Store as `refinement-skill` in ClaudeProject.md.
 - **Areas** (opt-in): first ask whether the project uses areas, the parts of the product such as Library or Listening. With areas, every issue belongs to exactly one and release notes are grouped by them. Without them, issues get no area label and release notes are one list. The default is no. Only on a yes, suggest 3-8 from the top-level folders and the README, each with one sentence on what it covers (100 characters at most), and let the user change them. Which areas exist is their decision: do not write a row they have not agreed. If the repository has open area epics (Step 8b), take the list from them.
 - **Release targets** (optional): what the project ships separately, such as `web` or `mobile`. With none, leave that table out.
+- **AI attribution**: ask once, "Allow AI attribution in commits, pull requests, issues and comments?" The default is No. Store the answer as `ai-attribution`: `blocked` for No, `allowed` for Yes. `allowed` only stops synergy blocking the lines; Claude Code adds them from its own `attribution` setting.
 
 **Do not ask about any other label, and create none except those in Step 5b.** The workflow puts 2 kinds of label on an issue and no other: the area label (`area: {name}`, exactly 1, only when the project uses areas) and the release-target labels (`release: {target}`, set when the work merges). No other label decides anything: an issue's state is its `Stage` field, and its priority, size and owner are the `Priority`, `Effort` and `Ownership` fields. A repository that already has priority, type, status or scope labels keeps them (deleting a label strips it from every issue that ever carried it), and `wf issue-apply` takes one off any issue it writes.
 
@@ -71,6 +72,8 @@ For anything not auto-detected, ask the user, showing the detected or suggested 
 Read `templates/ClaudeProject.md` once and fill in all detected and user-provided values. Write to `ClaudeProject.md` at the project root. When enhancing an existing file, merge new sections into it without removing sections already there.
 
 **Write the `## Areas` table** only when the user said yes to areas in Step 4, with one row for each area they agreed: its name, its one sentence and a colour of 6 hex digits, a different one for each row. Leave `Epic` and `Was` empty, except in a repository that has area epics (Step 8b). Never leave the template's placeholder row, and never write the section with no row. When the user said no, delete the template's `## Areas` section.
+
+**Write the `## AI Attribution` section** with the `ai-attribution` value from Step 4, `blocked` or `allowed`. When enhancing an existing file that already has the row, keep its value unless the user changed it.
 
 ## 5b. Create the labels
 

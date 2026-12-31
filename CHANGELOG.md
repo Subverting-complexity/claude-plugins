@@ -6,6 +6,15 @@ See [README.md](README.md#picking-up-a-new-version) for how to pick up a
 new version, and why a stale marketplace cache is the usual reason an
 update appears to do nothing.
 
+## synergy 22.4.0
+
+- A project can allow AI attribution. Add an `## AI Attribution` section to `ClaudeProject.md` with the row `ai-attribution` set to `allowed`. Then synergy no longer denies a commit, pull request, issue or comment that holds a `Co-Authored-By: Claude` or "Generated with Claude Code" line, and the session start message no longer tells Claude to leave the lines out.
+- With no row, no `ClaudeProject.md` or the value `blocked`, nothing changes: the lines stay blocked. Any other value blocks them too, and the denial names the value and the 2 values accepted.
+- `allowed` only stops the block. synergy does not add the lines. Claude Code adds them from its own `attribution` setting, so a global setting of empty strings still stops them; a project that wants them can commit that setting in its `.claude/settings.json`.
+- `/synergy:setup` asks once whether to allow AI attribution, with No as the default, and writes the row.
+- The guard reads the setting only after its text check finds a line, so an ordinary tool call still starts no Python. The session start sentence now comes from a new hook, `hooks/attribution-standard.sh`, which uses bash built-ins only.
+- This repository keeps attribution blocked.
+
 ## synergy 22.3.0
 
 - `/synergy:bulk-execute 41 43 47` now builds every story you name that can be built, with its open prerequisites, however much effort they add up to. Before 22.3.0 the effort budget of 7 also applied to named stories, so 1 High and 3 Medium stories became a run of 1 story.

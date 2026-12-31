@@ -125,6 +125,14 @@ The same limits apply as for an area. Remove the row if the project has one rele
 
 Jev is the TypeSafe decision model, an outside service that `wf jev` sends issue text to. Set `off` when the content of this repository must stay on the machine: `wf jev` then answers `unavailable` and each workflow decides without it. With no row, the value is `on`.
 
+## AI Attribution (optional)
+
+| Setting        | Value     |
+| -------------- | --------- |
+| ai-attribution | `blocked` |
+
+`blocked` makes synergy deny any commit, pull request, issue or comment that holds an AI attribution line, such as `Co-Authored-By: Claude` or "Generated with Claude Code", and tells each session not to add one. `allowed` stops synergy blocking those lines; it does not add them and does not require them. Any other value is blocked, and the denial names it. With no row, the value is `blocked`. Claude Code adds the lines from its own `attribution` setting, so a global setting of empty strings still stops them; a project that wants them can commit Claude Code's `attribution` setting in its `.claude/settings.json`.
+
 ## Pre-release test pass (optional)
 
 | Setting                | Value                  |
