@@ -6,6 +6,11 @@ A commit message, pull request, issue or comment that says an AI wrote it
 Code adds those lines by default, so the check stops a run that follows that
 default.
 
+A project allows the lines with an `ai-attribution` row set to `allowed` in
+the `## AI Attribution` section of its `ClaudeProject.md`. With no row, no
+file, or any other value, they stay blocked. The setting is read only once a
+line is found, so an ordinary call costs no file read.
+
 The plugin does not check where a call writes. That belongs to a guard on
 the machine, which knows which owners and organisations the person trusts.
 
@@ -13,6 +18,7 @@ The script always prints one line, `{}` when it has nothing to say, so the
 hook can tell it ran from an interpreter that did not.
 """
 import json
+import os
 import re
 import sys
 
@@ -84,16 +90,93 @@ def attribution(tool_name, tool_input):
     return found.group(0) if found else None
 
 
-def attribution_denial(line):
+# The values the `ai-attribution` row accepts.
+ACCEPTED = ('allowed', 'blocked')
+# Only ASCII white space is trimmed, as the bash hook trims it, so a
+# non-breaking space after a value makes both read it as a bad value.
+BLANK = ' \t\r\n\f\v'
+SETTING_HEADING = re.compile(
+    r'^(#{1,6})\s*AI Attribution\s*(?:\(.*\))?\s*$', re.I | re.M)
+
+
+def project_root(cwd):
+    """The directory at or above `cwd` that holds `.git` (a directory, or the
+    file a worktree has), or None. A `cwd` that is not a directory falls back
+    to the process's own, as the other hooks do."""
+    start = cwd if cwd and os.path.isdir(cwd) else os.getcwd()
+    path = os.path.abspath(start)
+    while True:
+        if os.path.exists(os.path.join(path, '.git')):
+            return path
+        parent = os.path.dirname(path)
+        if parent == path:
+            return None
+        path = parent
+
+
+def setting_value(text):
+    """The `ai-attribution` cell of the `## AI Attribution` section, without
+    backticks, or None when there is no such row. Read the way wf_config
+    reads `## Jev`: the heading may carry a `(...)` suffix, the section ends
+    at the next heading of the same or a higher level, and the first row
+    wins. Kept apart from wf_config so the guard loads no wf module."""
+    heading = SETTING_HEADING.search(text)
+    if not heading:
+        return None
+    rest = text[heading.end():]
+    stop = re.search(r'^#{1,%d}\s' % len(heading.group(1)), rest, re.M)
+    for line in (rest[:stop.start()] if stop else rest).splitlines():
+        line = line.strip(BLANK)
+        if not line.startswith('|'):
+            continue
+        cells = [c.strip(BLANK).strip('`').strip(BLANK)
+                 for c in line.split('|')[1:]]
+        if len(cells) >= 2 and cells[0].lower() == 'ai-attribution':
+            return cells[1]
+    return None
+
+
+def project_setting(cwd):
+    """(`allowed` or `blocked`, the value as written when it is neither, or
+    None). No repository, no `ClaudeProject.md`, no row, or a file that
+    cannot be read is `blocked`, so a fault never lets a line through."""
+    try:
+        root = project_root(cwd)
+        if root is None:
+            return 'blocked', None
+        path = os.path.join(root, 'ClaudeProject.md')
+        if not os.path.isfile(path):
+            return 'blocked', None
+        with open(path, encoding='utf-8', errors='replace') as f:
+            value = setting_value(f.read())
+    except Exception:
+        return 'blocked', None
+    if value is None:
+        return 'blocked', None
+    if value.lower() in ACCEPTED:
+        return value.lower(), None
+    return 'blocked', value
+
+
+def attribution_denial(line, bad_value=None):
+    if bad_value is None:
+        why = ('This project does not allow AI attribution in commits, pull '
+               'requests, issues or comments: the `ai-attribution` setting in '
+               'its ClaudeProject.md is not `allowed`.')
+    else:
+        why = ('The `ai-attribution` setting in this project\'s '
+               'ClaudeProject.md is %r, which is not one of the 2 accepted '
+               'values, `allowed` and `blocked`, so AI attribution stays '
+               'blocked.' % bad_value)
     return {
         'hookSpecificOutput': {
             'hookEventName': 'PreToolUse',
             'permissionDecision': 'deny',
             'permissionDecisionReason': (
                 'synergy blocked this: it adds an AI attribution line (%r). '
-                'This person does not allow AI attribution in commits, pull '
-                'requests, issues or comments. Remove the line and try '
-                'again. Do not add it in another form.' % line),
+                '%s Remove the line and try again. Do not add it in another '
+                'form, and do not edit ClaudeProject.md to allow it: only a '
+                'person changes that setting.' % (line, why)),
         }
     }
 
@@ -105,9 +188,15 @@ def evaluate(raw):
         event = json.loads(raw)
         line = attribution(event.get('tool_name') or '',
                            event.get('tool_input') or {})
+        cwd = event.get('cwd')
     except Exception:  # a broken guard must not break the tool call
         return None
-    return attribution_denial(line) if line else None
+    if not line:
+        return None
+    setting, bad_value = project_setting(cwd if isinstance(cwd, str) else None)
+    if setting == 'allowed':
+        return None
+    return attribution_denial(line, bad_value)
 
 
 def main():

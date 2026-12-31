@@ -158,7 +158,7 @@ Two ways to suppress a merge on a project that has it on: pass `--no-merge` for 
 
 ## Where it writes
 
-The plugin posts only to GitHub. It does not check where a tool call writes: since 20.0.0 that is the job of a guard on your machine, if you have one. A hook checks every shell and MCP tool call that would write a commit, pull request, issue or comment, and denies one that adds an AI attribution line. `verify-feature` and a local review return their report in the chat. At the start of each session and each subagent, another hook reads the repository's remote and tells Claude whether it is on GitHub, Azure DevOps, GitLab or Bitbucket, so it does not use `gh` in a repository that is not on GitHub.
+The plugin posts only to GitHub. It does not check where a tool call writes: since 20.0.0 that is the job of a guard on your machine, if you have one. A hook checks every shell and MCP tool call that would write a commit, pull request, issue or comment, and denies one that adds an AI attribution line, unless the project's `ClaudeProject.md` sets `ai-attribution` to `allowed`; then the session is also not told to leave the lines out. `allowed` only stops the block: Claude Code adds the lines from its own `attribution` setting, so a global setting of empty strings still stops them, and a project that wants them can commit that setting in its `.claude/settings.json`. `verify-feature` and a local review return their report in the chat. At the start of each session and each subagent, another hook reads the repository's remote and tells Claude whether it is on GitHub, Azure DevOps, GitLab or Bitbucket, so it does not use `gh` in a repository that is not on GitHub.
 
 ## Agents
 

@@ -5,7 +5,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo 'RESPONSE STANDARD (user-facing-communication): outcome and exact state first; implemented, committed, pushed, PR opened, reviewed, merged and deployed differ. Surface anything outstanding, blocked or assumed. Name issues and PRs by number and title. Omit investigation history, file lists and test names. Use ASD-STE100 simple English. For correspondence, use the tone skill and return only the message. Never add AI attribution to a commit, PR or comment.'"
+            "command": "echo 'RESPONSE STANDARD (user-facing-communication): outcome and exact state first; implemented, committed, pushed, PR opened, reviewed, merged and deployed differ. Surface anything outstanding, blocked or assumed. Name issues and PRs by number and title. Omit investigation history, file lists and test names. Use ASD-STE100 simple English. For correspondence, use the tone skill and return only the message.'"
+          },
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/attribution-standard.sh\""
           },
           {
             "type": "command",

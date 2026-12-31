@@ -448,6 +448,12 @@ for plugin in synergy; do
         echo "FAIL: $hooks_file does not run hooks/attribution-guard.sh — a run could add AI attribution"
         status=1
     fi
+    # Without the attribution standard hook a session is not told to leave
+    # AI attribution out, in a project that has not allowed it.
+    if [ -f "$hooks_file" ] && ! grep -q 'attribution-standard.sh' "$hooks_file"; then
+        echo "FAIL: $hooks_file does not run hooks/attribution-standard.sh — a session would not be told to leave AI attribution out"
+        status=1
+    fi
     # Without the host hook a session in an Azure DevOps repository is not
     # told it is not on GitHub, and reaches for gh and the GitHub workflows.
     if [ -f "$hooks_file" ] && ! grep -q 'repo-host.sh' "$hooks_file"; then

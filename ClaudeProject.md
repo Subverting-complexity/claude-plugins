@@ -84,6 +84,14 @@ The purpose→value maps are Python data in `synergy/scripts/wf_core.py`. Run `w
 | ---------------- | ------------------- |
 | refinement-skill | `feature-discovery` |
 
+## AI Attribution
+
+| Setting        | Value     |
+| -------------- | --------- |
+| ai-attribution | `blocked` |
+
+This repository does not allow AI attribution in commits, pull requests, issues or comments. `hooks/attribution-guard.sh` denies a call that adds a line, and `hooks/attribution-standard.sh` tells each session not to add one.
+
 ## Session Budget
 
 Agent sessions should target ~100k tokens. One story per session, run start-to-finish. Commit and push early so committed work survives a session that ends unexpectedly.

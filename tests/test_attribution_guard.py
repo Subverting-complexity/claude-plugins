@@ -8,11 +8,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(
     0, os.path.join(os.path.dirname(__file__), '..', 'synergy', 'scripts'))
 
-from attribution_guard import ATTRIBUTION, attribution, evaluate  # noqa: E402
+from attribution_guard import (  # noqa: E402
+    ATTRIBUTION, attribution, evaluate, project_setting)
 
 BASH = shutil.which('bash')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -97,6 +99,121 @@ class TestAttribution(unittest.TestCase):
         self.assertEqual(out.stdout, '')
 
 
+def project(root, value=None, heading='## AI Attribution (optional)',
+            git='dir'):
+    """A repository at `root` whose ClaudeProject.md has an `ai-attribution`
+    row set to `value`. `value=None` leaves the row out; `git='file'` makes
+    the repository a worktree, whose .git is a file; `heading=None` writes
+    no ClaudeProject.md at all."""
+    if git == 'dir':
+        os.makedirs(os.path.join(root, '.git'), exist_ok=True)
+    else:
+        with open(os.path.join(root, '.git'), 'w') as f:
+            f.write('gitdir: /elsewhere/.git/worktrees/x\n')
+    if heading is None:
+        return root
+    rows = '| ai-attribution | %s |\n' % value if value is not None else ''
+    with open(os.path.join(root, 'ClaudeProject.md'), 'w', newline='\n') as f:
+        f.write('# Project\n\n## Identity\n\n| Key | Value |\n| --- | --- |\n'
+                '| org | o |\n\n%s\n\n| Setting | Value |\n| --- | --- |\n%s\n'
+                '## Quality Gate\n\n| ai-attribution | `allowed` |\n'
+                % (heading, rows))
+    return root
+
+
+class TestProjectSetting(unittest.TestCase):
+    """`ai-attribution` in ClaudeProject.md lets a project allow the lines.
+    Anything but `allowed` keeps them blocked."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def decision(self, cwd=None):
+        out = evaluate(hook_event('Bash', {'command': COMMIT},
+                                  cwd or self.root))
+        return out and out['hookSpecificOutput']
+
+    def test_allowed_lets_the_commit_through(self):
+        for value in ('allowed', '`allowed`', 'Allowed', 'ALLOWED'):
+            with self.subTest(value=value):
+                project(self.root, value)
+                self.assertIsNone(self.decision())
+
+    def test_allowed_lets_a_pull_request_and_an_mcp_write_through(self):
+        project(self.root, '`allowed`')
+        self.assertIsNone(evaluate(hook_event('Bash', {
+            'command': 'gh pr edit 4 --body "Reviewed with Claude Code"'},
+            self.root)))
+        self.assertIsNone(evaluate(hook_event(
+            'mcp__github__addIssueComment',
+            {'body': 'Co-Authored-By: Claude <noreply@anthropic.com>'},
+            self.root)))
+
+    def test_blocked_denies(self):
+        project(self.root, '`blocked`')
+        out = self.decision()
+        self.assertEqual(out['permissionDecision'], 'deny')
+        self.assertIn('is not `allowed`', out['permissionDecisionReason'])
+
+    def test_no_row_no_section_no_file_or_no_repository_denies(self):
+        cases = (
+            ('no row', dict(value=None)),
+            ('no section', dict(value='allowed', heading='## Jev (optional)')),
+            ('no file', dict(heading=None)),
+        )
+        for name, kwargs in cases:
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as root:
+                project(root, **kwargs)
+                out = self.decision(root)
+                self.assertEqual(out['permissionDecision'], 'deny')
+        # derived: a directory in no repository at all is blocked too.
+        self.assertEqual(self.decision()['permissionDecision'], 'deny')
+
+    def test_a_row_outside_the_section_does_not_count(self):
+        # derived: the fixture's `## Quality Gate` holds an `allowed` row.
+        project(self.root, None)
+        self.assertEqual(self.decision()['permissionDecision'], 'deny')
+
+    def test_a_bad_value_denies_and_names_the_value(self):
+        for value in ('alowed', 'yes', 'on'):
+            with self.subTest(value=value):
+                project(self.root, '`%s`' % value)
+                out = self.decision()
+                self.assertEqual(out['permissionDecision'], 'deny')
+                reason = out['permissionDecisionReason']
+                self.assertIn("'%s'" % value, reason)
+                self.assertIn('`allowed` and `blocked`', reason)
+
+    def test_the_setting_is_found_from_a_subdirectory(self):
+        project(self.root, 'allowed')
+        sub = os.path.join(self.root, 'src', 'deep')
+        os.makedirs(sub)
+        self.assertIsNone(self.decision(sub))
+
+    def test_a_worktree_reads_its_own_setting(self):
+        project(self.root, 'allowed', git='file')
+        self.assertIsNone(self.decision())
+
+    def test_the_denial_says_only_a_person_changes_the_setting(self):
+        project(self.root, 'blocked')
+        self.assertIn('only a person changes that setting',
+                      self.decision()['permissionDecisionReason'])
+
+    def test_a_file_that_cannot_be_read_is_blocked(self):
+        # derived: a directory named ClaudeProject.md is not a file.
+        project(self.root, heading=None)
+        os.makedirs(os.path.join(self.root, 'ClaudeProject.md'))
+        self.assertEqual(project_setting(self.root), ('blocked', None))
+
+    def test_the_setting_is_read_only_once_a_line_is_found(self):
+        project(self.root, 'blocked')
+        with mock.patch('attribution_guard.project_setting') as setting:
+            self.assertIsNone(evaluate(hook_event(
+                'Bash', {'command': 'git commit -m "Fix it"'}, self.root)))
+        setting.assert_not_called()
+
+
 @unittest.skipIf(not BASH or 'system32' in (BASH or '').lower(),
                  'needs a POSIX bash')
 class TestHook(unittest.TestCase):
@@ -140,6 +257,13 @@ class TestHook(unittest.TestCase):
                 self.assertTrue(os.path.exists(data + '/ran'))
                 self.assertEqual(out, json.dumps(evaluate(
                     hook_event(tool, tool_input, data))))
+
+    def test_a_project_that_allows_attribution_gets_no_answer(self):
+        data = self.data_dir('allowed', self.logger)
+        project(data, '`allowed`')
+        out = self.run_hook(data, hook_event('Bash', {'command': COMMIT}, data))
+        self.assertTrue(os.path.exists(data + '/ran'))
+        self.assertEqual(out, '')
 
     def test_ordinary_calls_do_not_start_python(self):
         for index, (tool, tool_input) in enumerate((
