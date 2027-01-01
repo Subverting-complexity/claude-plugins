@@ -17,6 +17,9 @@ jobs:
         shell: bash
         run: bash lint-skills.sh
 
+      - name: Check generated Codex plugin files
+        run: python3 sync-codex-manifest.py --check
+
   decision-logic-tests:
     name: Test workflow decision logic and wf.py I/O shell
     runs-on: ubuntu-latest
@@ -155,7 +158,7 @@ jobs:
         # Re-measured in 17.0.0 (#301) with the shared standards counted; the onboarding steps now count as conditional.
         # Raised in 18.9.0: user-facing-communication now states the ASD-STE100 sentence style, which every workflow loads.
         # Raised in 19.3.0: body-standard.md has a Level of detail section, which every workflow that writes a body loads.
-        run: bash count-tokens.sh synergy/commands/setup.md --budget 9480
+        run: bash count-tokens.sh synergy/skills/setup/SKILL.md --budget 9480
 
       - name: Check tone every-run load
         shell: bash

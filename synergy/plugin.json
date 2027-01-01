@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "synergy",
+  "version": "22.5.0",
+  "description": "Plan, build and independently review software changes, from local commits to GitHub pull requests.",
+  "author": {
+    "name": "Subverting Complexity"
+  },
+  "repository": "https://github.com/Subverting-complexity/claude-plugins",
+  "license": "MIT",
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "hooks": "./hooks/codex.json"
+    }
+  }
+}

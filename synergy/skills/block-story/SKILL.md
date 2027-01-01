@@ -1,4 +1,5 @@
 ---
+name: block-story
 description: 'Block a GitHub story: set its Stage to Blocked and unassign it. Only when a story is explicitly being blocked.'
 ---
 
@@ -6,7 +7,7 @@ description: 'Block a GitHub story: set its Stage to Blocked and unassign it. On
 
 Mark the current story as blocked and record the reason.
 
-**Output standard.** Everything a person reads — plans, questions, findings, summaries, and anything posted or committed — follows `../skills/_shared/wording-standard.md` for how it reads, `../skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, blocked or assumed, every work item named as well as numbered, no investigation history), and `../skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
+**Output standard.** Everything a person reads — plans, questions, findings, summaries, and anything posted or committed — follows `skills/_shared/wording-standard.md` for how it reads, `skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, blocked or assumed, every work item named as well as numbered, no investigation history), and `skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
 
 Requires: a story in progress with a known blocker.
 
@@ -37,7 +38,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/wf.sh" preflight-cached
 
 ### 1. Write the blocker comment
 
-Write it to `.claude/block-body.md` with the Write tool (`templates/body-file-write.md`: a body always goes in a file). Say what the blocker is, what was attempted, what failed or is missing, and a suggested resolution if known. The blocker narrative stays in the comment; do not restate it in the issue body. If you edit the body for any other reason, the result has to satisfy `../skills/writing-github-issues/SKILL.md`.
+Write it to `.claude/block-body.md` with the Write tool (`templates/body-file-write.md`: a body always goes in a file). Say what the blocker is, what was attempted, what failed or is missing, and a suggested resolution if known. The blocker narrative stays in the comment; do not restate it in the issue body. If you edit the body for any other reason, the result has to satisfy `skills/writing-github-issues/SKILL.md`.
 
 ### 2. Block it
 

@@ -1,0 +1,38 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'source \"$PLUGIN_ROOT/scripts/find-python.sh\"; if ! find_python; then echo \"Synergy hooks require Python 3.8 or later.\" >&2; exit 1; fi; exec \"${BASE_PY[@]}\" \"$PLUGIN_ROOT/hooks/codex.py\"'",
+            "commandWindows": "$script = Join-Path $env:PLUGIN_ROOT 'hooks/codex.py'; foreach ($name in 'py', 'python3', 'python') { if (-not (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) { continue }; $pythonArgs = @(); if ($name -eq 'py') { $pythonArgs = @('-3') }; & $name @pythonArgs -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null; if ($LASTEXITCODE -eq 0) { & $name @pythonArgs $script; exit $LASTEXITCODE } }; [Console]::Error.WriteLine('Synergy hooks require Python 3.8 or later.'); exit 1"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'source \"$PLUGIN_ROOT/scripts/find-python.sh\"; if ! find_python; then echo \"Synergy hooks require Python 3.8 or later.\" >&2; exit 1; fi; exec \"${BASE_PY[@]}\" \"$PLUGIN_ROOT/hooks/codex.py\"'",
+            "commandWindows": "$script = Join-Path $env:PLUGIN_ROOT 'hooks/codex.py'; foreach ($name in 'py', 'python3', 'python') { if (-not (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) { continue }; $pythonArgs = @(); if ($name -eq 'py') { $pythonArgs = @('-3') }; & $name @pythonArgs -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null; if ($LASTEXITCODE -eq 0) { & $name @pythonArgs $script; exit $LASTEXITCODE } }; [Console]::Error.WriteLine('Synergy hooks require Python 3.8 or later.'); exit 1"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'source \"$PLUGIN_ROOT/scripts/find-python.sh\"; if ! find_python; then echo \"Synergy hooks require Python 3.8 or later.\" >&2; exit 1; fi; exec \"${BASE_PY[@]}\" \"$PLUGIN_ROOT/hooks/codex.py\"'",
+            "commandWindows": "$script = Join-Path $env:PLUGIN_ROOT 'hooks/codex.py'; foreach ($name in 'py', 'python3', 'python') { if (-not (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) { continue }; $pythonArgs = @(); if ($name -eq 'py') { $pythonArgs = @('-3') }; & $name @pythonArgs -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)' 2>$null; if ($LASTEXITCODE -eq 0) { & $name @pythonArgs $script; exit $LASTEXITCODE } }; [Console]::Error.WriteLine('Synergy hooks require Python 3.8 or later.'); exit 1"
+          }
+        ],
+        "matcher": "^(Bash|PowerShell|mcp__.*)$"
+      }
+    ]
+  }
+}

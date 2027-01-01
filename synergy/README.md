@@ -227,3 +227,12 @@ Once installed, your scheduled task prompts become one-liners:
 | Fix bugs           | `Run /synergy:execute --mode maintenance` |
 | Audit codebase     | `Run /synergy:execute --mode audit`  |
 | Review a PR, or apply review feedback | `Run /synergy:pr-review` |
+
+
+## Use Synergy in Codex
+
+In the ChatGPT desktop app, configure the `Subverting-complexity/claude-plugins` marketplace and install Synergy. From the Codex CLI, run `codex plugin marketplace add Subverting-complexity/claude-plugins` and `codex plugin add synergy@subverting-complexity`. Open a new local Codex session, review and trust Synergy's hooks, and try `$synergy:verify-feature` on an existing pull request. Synergy uses Python 3.8 or later on PATH as `python3`, `py -3` or `python`, plus Git and Bash (Git for Windows on Windows). GitHub workflows also use authenticated `gh`. Use a separate worktree for each concurrent run.
+
+Claude Code uses the existing marketplace installation and `/synergy:<name>` commands. Both clients read the same skills and call the same scripts. In Codex, follow [the runtime instructions](references/codex-runtime.md) for worktrees, subagents and limits. The multi-round `orchestrate` skill requires Claude's plan usage readings. Codex can run a single set of stories with `bulk-execute`.
+
+When bumping `synergy/.claude-plugin/plugin.json`, run `python sync-codex-manifest.py` from the repository root. CI checks the generated manifest and Codex hook configuration. Edit the launcher definitions in the generator to update the hook commands.

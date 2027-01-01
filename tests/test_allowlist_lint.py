@@ -121,6 +121,14 @@ class AllowlistLintTest(unittest.TestCase):
             "FAIL: synergy/agents/A.md runs 'sleep 5' (cited via synergy/skills/s/references/r.md) but does not allow it",
         ])
 
+    def test_an_agent_follows_skills_named_by_its_shared_role(self):
+        self.agent('A', ['Read', 'Bash(gh *)'], 'Read `references/reviewer-role.md`.\n')
+        write(os.path.join(self.plugin, 'references', 'reviewer-role.md'), 'Run `/synergy:s`.\n')
+        write(os.path.join(self.plugin, 'skills', 's', 'SKILL.md'), block('sleep 3'))
+        self.assertEqual(self.failures(), [
+            "FAIL: synergy/agents/A.md runs 'sleep 3' (cited via synergy/skills/s/SKILL.md) but does not allow it",
+        ])
+
     def test_a_bare_bash_allows_everything(self):
         self.agent('A', ['Bash'], block('curl https://example.com'))
         self.assertEqual(self.failures(), [])

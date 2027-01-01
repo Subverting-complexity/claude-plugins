@@ -5,7 +5,7 @@ Read this at steps 7 and 8 of `skills/build/SKILL.md`. Each review is done by a 
 ## How to spawn a reviewer
 
 1. Spawn one `synergy:Reviewer` agent, in the foreground, in this checkout. Do not run it in the background, and do not give it its own worktree: it must commit on this branch, and git refuses to check out a branch that another worktree holds.
-2. If the harness does not offer plugin agents, spawn a general-purpose agent. Tell it to read `agents/reviewer.md` in the plugin, and to work in local mode.
+2. If the harness does not offer plugin agents, spawn a general-purpose agent. Tell it to follow `agents/reviewer.md` in the plugin, and to work in local mode.
 3. Change nothing in the working tree while it runs.
 
 If no sub-agent can be spawned at all, review the range yourself by `skills/pr-review/references/local-review.md`, and say in the report that the review was not independent.

@@ -31,6 +31,8 @@ Everything a person reads follows `skills/_shared/wording-standard.md` for how i
 
 ## Is this the right skill?
 
+If running in Codex, stop before starting a round. This skill uses Claude plan limits to decide when to start another round. For one set of stories, use the shared `bulk-execute` workflow with the same scope.
+
 Stop without starting a round if any of this holds:
 
 - **The repository is not on GitHub.** The session was told it is hosted on Azure DevOps, GitLab, Bitbucket or an unrecognised remote. Say this workflow needs GitHub, and offer `/synergy:build` for local work.

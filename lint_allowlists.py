@@ -369,7 +369,13 @@ def holders(plugin):
         if tools is None:
             continue
         entries = [path]
-        for cmd in SLASH_COMMAND.findall(body(text)):
+        instructions = body(text)
+        for ref in CITATION.findall(instructions):
+            if ref.startswith('references/') and ref.endswith('-role.md'):
+                role = resolve(plugin, path, ref, ref_base_for(plugin, path))
+                if os.path.isfile(role):
+                    instructions += '\n' + body(read(role))
+        for cmd in SLASH_COMMAND.findall(instructions):
             for candidate in (os.path.join(plugin, 'skills', cmd, 'SKILL.md'),
                               os.path.join(plugin, 'commands', cmd + '.md')):
                 if os.path.isfile(candidate) and candidate not in entries:

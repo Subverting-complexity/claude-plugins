@@ -1,4 +1,5 @@
 ---
+name: guide
 description: 'Orientation for the synergy plugin: its commands and where to start. Trigger on asking how to use synergy.'
 ---
 
@@ -6,7 +7,7 @@ description: 'Orientation for the synergy plugin: its commands and where to star
 
 Help the user understand the plugin and figure out where to start.
 
-**Output standard.** Everything a person reads — plans, questions, findings, summaries, and anything posted or committed — follows `../skills/_shared/wording-standard.md` for how it reads, `../skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, blocked or assumed, every work item named as well as numbered, no investigation history), and `../skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
+**Output standard.** Everything a person reads — plans, questions, findings, summaries, and anything posted or committed — follows `skills/_shared/wording-standard.md` for how it reads, `skills/user-facing-communication/SKILL.md` for what it contains and in what order (outcome and current state first, then anything outstanding, blocked or assumed, every work item named as well as numbered, no investigation history), and `skills/_shared/banned-patterns.md` for what must never appear. Every reply, not only the last one.
 
 Trigger: when the user asks how to use synergy, how to get started with it, what it can do, or a similar orientation question about this plugin. A general "help" about something else is not this command.
 
