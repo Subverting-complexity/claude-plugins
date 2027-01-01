@@ -67,8 +67,10 @@ if [ -n "$root" ] && [ -f "$file" ]; then
             fi
             if [[ $line =~ $row_re ]]; then
                 value=${BASH_REMATCH[1]}
-                value=${value#"${value%%[![:space:]\`]*}"}
-                value=${value%"${value##*[![:space:]\`]}"}
+                # Match the guard's ASCII trimming on every Bash locale.
+                value_space=$' \t\r\n\f\v'
+                value=${value#"${value%%[!$value_space\`]*}"}
+                value=${value%"${value##*[!$value_space\`]}"}
                 break
             fi
         elif [[ $line =~ $heading_re ]]; then

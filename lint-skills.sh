@@ -106,8 +106,8 @@ done
 # writing issue bodies; do not delete an entry to make the gate pass.
 ISSUE_STANDARD="synergy/skills/writing-github-issues/SKILL.md"
 declare -a issue_authoring_files=(
-    "synergy/commands/report-issue.md"        # every autonomous filing funnels here
-    "synergy/commands/block-story.md"         # edits the body to add the Dependencies marker
+    "synergy/skills/report-issue/SKILL.md"        # every autonomous filing funnels here
+    "synergy/skills/block-story/SKILL.md"         # edits the body to add the Dependencies marker
     "synergy/skills/feature-discovery/SKILL.md"
     "synergy/skills/user-story/SKILL.md"
     "synergy/references/story-template.md"
@@ -303,7 +303,7 @@ done
 TEMPLATE_PROC="synergy/templates/issue-template-resolution.md"
 declare -a issue_creating_files=(
     "$ISSUE_STANDARD"
-    "synergy/commands/report-issue.md"
+    "synergy/skills/report-issue/SKILL.md"
     "synergy/skills/feature-discovery/SKILL.md"
     "synergy/skills/spec/references/github.md"
 )
@@ -348,10 +348,10 @@ declare -a reply_writing_files=(
     "synergy/skills/pr-review/SKILL.md"
     "synergy/skills/preflight/SKILL.md"
     "synergy/skills/writing-github-issues/SKILL.md"  # states the precedence
-    "synergy/commands/block-story.md"
-    "synergy/commands/guide.md"
-    "synergy/commands/report-issue.md"
-    "synergy/commands/setup.md"
+    "synergy/skills/block-story/SKILL.md"
+    "synergy/skills/guide/SKILL.md"
+    "synergy/skills/report-issue/SKILL.md"
+    "synergy/skills/setup/SKILL.md"
     "synergy/agents/builder.md"
     "synergy/agents/reviewer.md"
     "synergy/templates/CLAUDE.md"                    # the rules written into a target project

@@ -154,14 +154,17 @@ def _clean_guid(raw):
 
 
 def session_guid():
-    """The GUID of this Claude session.
+    """The GUID of this workflow session.
 
     `WF_SESSION_ID` first: the plugin's SessionStart hook
     (`hooks/session-id.sh`) sets it from the `session_id` Claude Code passes
     the hook, so it is the session's own id. Else `CLAUDE_CODE_SESSION_ID`,
     which Claude Code sets in the environment of the commands it runs (not
     documented, and not checked to be the parent's id inside a Builder).
-    Else, outside Claude Code, a random GUID
+    Codex exposes a root session ID and can also expose a thread ID. Prefer
+    the root so older and newer workers inherit one workflow owner when that
+    ID is available. Map its opaque value to a GitHub-label-safe UUID.
+    Else, outside a supported client, a random GUID
     kept in `.claude/wf-session-id` of this checkout, so the runs in one
     checkout share it.
     """
@@ -170,6 +173,10 @@ def session_guid():
             return _state['session']
         guid = (_clean_guid(os.environ.get(SESSION_ENV))
                 or _clean_guid(os.environ.get(CLAUDE_SESSION_ENV)))
+        codex_id = (os.environ.get('CODEX_SESSION_ID', '').strip()
+                    or os.environ.get('CODEX_THREAD_ID', '').strip())
+        if not guid and codex_id:
+            guid = str(uuid.uuid5(uuid.NAMESPACE_URL, 'synergy:codex:' + codex_id))
         if not guid:
             path = os.path.join(repo_root(), '.claude', SESSION_ID_FILE)
             try:

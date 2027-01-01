@@ -13,7 +13,9 @@ Both share one set of planning, review and writing skills. Until 13.0.0 these we
 
 ## Installation
 
-Add the marketplace, then install the plugin:
+For Codex, use the same marketplace and follow the [Codex installation instructions](synergy/README.md#use-synergy-in-codex).
+
+For Claude Code, add the marketplace, then install the plugin:
 
 ```bash
 # 1. Add this marketplace

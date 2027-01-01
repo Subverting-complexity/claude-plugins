@@ -31,7 +31,9 @@ if sys.version_info < (3, 7):
 # The lines Claude Code adds to say an AI wrote a commit or a pull request.
 ATTRIBUTION = re.compile(
     r'co-authored-by:[^\n]*(claude|anthropic)|generated with[^\n]*claude'
-    r'|noreply@anthropic\.com|reviewed with claude code', re.I)
+    r'|noreply@anthropic\.com|reviewed with claude code'
+    r'|co-authored-by:[^\n]*\b(?:codex|chatgpt)\b'
+    r'|(?:generated|reviewed) with\s+(?:openai\s+)?(?:codex|chatgpt)\b', re.I)
 # A shell call that writes a commit message, or posts to GitHub.
 WRITES_TEXT = re.compile(r'\bgit\b[^\n;|&]*\bcommit\b|\b(gh|hub)\b', re.I)
 

@@ -2652,7 +2652,7 @@ class TestStageNames(unittest.TestCase):
         field does not carry fails at GitHub and the issue keeps the stage it
         had. `stage-backlog` is `Backlog`, which is what
         the `ClaudeProject.md` template,
-        `commands/report-issue.md` and the purpose key itself all call it.
+        `skills/report-issue/SKILL.md` and the purpose key itself all call it.
         """
         self.assertEqual(wf_core.STAGE_NAMES, {
             'stage-backlog':     'Backlog',

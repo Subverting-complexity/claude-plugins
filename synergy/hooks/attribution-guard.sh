@@ -10,7 +10,7 @@ IFS= read -r -d '' input
 
 # The words of attribution_guard.py's ATTRIBUTION, each cut to a part that
 # every match holds.
-pattern='co-authored-by|generated with|noreply@anthropic|reviewed with claude'
+pattern='co-authored-by|generated with|noreply@anthropic|reviewed with'
 shopt -s nocasematch
 [[ $input =~ $pattern ]] || exit 0
 
